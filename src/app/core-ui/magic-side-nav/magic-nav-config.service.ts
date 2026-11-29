@@ -107,7 +107,7 @@ export class MagicNavConfigService {
     this._menuTreeService.buildTagViewTree(this._tags()),
   );
   private readonly _pluginMenuEntries = this._pluginBridge.menuEntries;
-  private readonly isSchedulerEnabled = computed(
+  readonly isSchedulerEnabled = computed(
     () => this._configService.appFeatures().isSchedulerEnabled,
   );
   private readonly isPlannerEnabled = computed(
@@ -116,14 +116,17 @@ export class MagicNavConfigService {
   private readonly isBoardsEnabled = computed(
     () => this._configService.appFeatures().isBoardsEnabled,
   );
-  private readonly isDonatePageEnabled = computed(
+  readonly isDonatePageEnabled = computed(
     () => this._configService.appFeatures().isDonatePageEnabled,
   );
   private readonly isHabitsEnabled = computed(
     () => this._configService.appFeatures().isHabitsEnabled,
   );
-  private readonly isSearchEnabled = computed(
+  readonly isSearchEnabled = computed(
     () => this._configService.appFeatures().isSearchEnabled,
+  );
+  readonly isFocusModeEnabled = computed(
+    () => this._configService.appFeatures().isFocusModeEnabled,
   );
   readonly isHideNavTaskCount = computed(
     () => this._configService.misc()?.isHideNavTaskCount ?? false,
@@ -157,13 +160,118 @@ export class MagicNavConfigService {
     });
   }
 
-  // Main navigation configuration
+  readonly moreActionsItems = computed<NavItem[]>(() => [
+    {
+      type: 'action',
+      id: 'zoom-in',
+      label: 'Zoom In',
+      icon: 'zoom_in',
+      action: () => this._uiHelperService.zoomBy(0.1),
+    },
+    {
+      type: 'action',
+      id: 'zoom-out',
+      label: 'Zoom Out',
+      icon: 'zoom_out',
+      action: () => this._uiHelperService.zoomBy(-0.1),
+    },
+    {
+      type: 'action',
+      id: 'zoom-reset',
+      label: 'Reset Zoom (100%)',
+      icon: 'center_focus_strong',
+      action: () => this._uiHelperService.zoomTo(1),
+    },
+    {
+      type: 'separator',
+      id: 'more-actions-sep-1',
+    },
+    ...(this.isDonatePageEnabled() && !IS_DONATION_UI_RESTRICTED
+      ? [
+          {
+            type: 'route' as const,
+            id: 'donate',
+            label: T.MH.DONATE,
+            icon: NAV_SECTION_ICON.DONATE,
+            route: '/donate',
+            featureConfigKey: 'isDonatePageEnabled' as const,
+          },
+        ]
+      : []),
+    {
+      type: 'href',
+      id: 'help-online',
+      label: T.MH.HM.GET_HELP_ONLINE,
+      icon: 'help_center',
+      href: DOCS_URL,
+    },
+    {
+      type: 'action',
+      id: 'help-report',
+      label: T.MH.HM.REPORT_A_PROBLEM,
+      icon: 'bug_report',
+      action: () => this._openBugReport(),
+    },
+    {
+      type: 'href',
+      id: 'help-feedback',
+      label: T.MH.HM.SEND_FEEDBACK,
+      icon: 'feedback',
+      href: 'https://github.com/super-productivity/super-productivity/discussions',
+    },
+    ...(!IS_DONATION_UI_RESTRICTED
+      ? [
+          {
+            type: 'href' as const,
+            id: 'help-contribute',
+            label: T.MH.HM.CONTRIBUTE,
+            icon: 'volunteer_activism',
+            href: 'https://github.com/super-productivity/super-productivity/blob/master/CONTRIBUTING.md',
+          },
+        ]
+      : []),
+    {
+      type: 'href',
+      id: 'help-reddit',
+      label: T.MH.HM.REDDIT_COMMUNITY,
+      icon: 'forum',
+      href: 'https://www.reddit.com/r/superProductivity/',
+    },
+    {
+      type: 'action',
+      id: 'help-build-plugin',
+      label: T.MH.HM.BUILD_PLUGIN,
+      icon: 'extension',
+      action: () => openBuildPluginDialog(this._matDialog),
+    },
+    {
+      type: 'action',
+      id: 'help-quick-tour',
+      label: T.MH.HM.QUICK_TOUR,
+      icon: 'explore',
+      action: () => this._startQuickTour(),
+    },
+    {
+      type: 'action',
+      id: 'tour-create-task',
+      label: T.MH.HM.CREATE_TASK,
+      icon: 'add_task',
+      action: () => this._startTour(TourId.CreateTask),
+    },
+    {
+      type: 'action',
+      id: 'tour-keyboard',
+      label: T.MH.HM.KEYBOARD,
+      icon: 'directions',
+      action: () => this._startTour(TourId.KeyboardNav),
+    },
+  ]);
+
+  // Second-level Tasks navigation drawer configuration
   readonly navConfig = computed<NavConfig>(() => ({
     items: [
-      // Work Context Items
+      // Work Context Items (Tasks views)
       ...this._buildWorkContextItems(),
-
-      // Separator
 
       // Main Routes
       ...this._buildMainRoutesItems(),
@@ -243,150 +351,6 @@ export class MagicNavConfigService {
           },
         ],
       },
-
-      // Separator
-      { type: 'separator', id: 'sep-3', mtAuto: true },
-
-      // App Section
-      ...(this.isSearchEnabled()
-        ? [
-            {
-              type: 'route',
-              id: 'search',
-              label: T.MH.SEARCH,
-              icon: NAV_SECTION_ICON.SEARCH,
-              route: '/search',
-              featureConfigKey: 'isSearchEnabled',
-            } as NavItem,
-          ]
-        : []),
-
-      // Help Menu (rendered as mat-menu)
-      // Donation links are disabled on native iOS and every macOS desktop build
-      // to keep App Store review behavior deterministic (Guideline 3.1.1).
-      ...(this.isDonatePageEnabled() && !IS_DONATION_UI_RESTRICTED
-        ? [
-            {
-              type: 'route',
-              id: 'donate',
-              label: T.MH.DONATE,
-              icon: NAV_SECTION_ICON.DONATE,
-              route: '/donate',
-              featureConfigKey: 'isDonatePageEnabled',
-            } as NavItem,
-          ]
-        : []),
-      {
-        type: 'menu',
-        id: 'more-actions',
-        label: T.G.MORE_ACTIONS,
-        icon: 'more_horiz',
-        children: [
-          {
-            type: 'action',
-            id: 'zoom-in',
-            label: 'Zoom In',
-            icon: 'zoom_in',
-            action: () => this._uiHelperService.zoomBy(0.1),
-          },
-          {
-            type: 'action',
-            id: 'zoom-out',
-            label: 'Zoom Out',
-            icon: 'zoom_out',
-            action: () => this._uiHelperService.zoomBy(-0.1),
-          },
-          {
-            type: 'action',
-            id: 'zoom-reset',
-            label: 'Reset Zoom (100%)',
-            icon: 'center_focus_strong',
-            action: () => this._uiHelperService.zoomTo(1),
-          },
-          {
-            type: 'separator',
-            id: 'more-actions-sep-1',
-          },
-          {
-            type: 'href',
-            id: 'help-online',
-            label: T.MH.HM.GET_HELP_ONLINE,
-            icon: 'help_center',
-            href: DOCS_URL,
-          },
-          {
-            type: 'action',
-            id: 'help-report',
-            label: T.MH.HM.REPORT_A_PROBLEM,
-            icon: 'bug_report',
-            action: () => this._openBugReport(),
-          },
-          {
-            type: 'href',
-            id: 'help-feedback',
-            label: T.MH.HM.SEND_FEEDBACK,
-            icon: 'feedback',
-            href: 'https://github.com/super-productivity/super-productivity/discussions',
-          },
-          // Donation links are disabled on native iOS and every macOS desktop
-          // build to keep App Store review behavior deterministic.
-          ...(!IS_DONATION_UI_RESTRICTED
-            ? [
-                {
-                  type: 'href' as const,
-                  id: 'help-contribute',
-                  label: T.MH.HM.CONTRIBUTE,
-                  icon: 'volunteer_activism',
-                  href: 'https://github.com/super-productivity/super-productivity/blob/master/CONTRIBUTING.md',
-                },
-              ]
-            : []),
-          {
-            type: 'href',
-            id: 'help-reddit',
-            label: T.MH.HM.REDDIT_COMMUNITY,
-            icon: 'forum',
-            href: 'https://www.reddit.com/r/superProductivity/',
-          },
-          {
-            type: 'action',
-            id: 'help-build-plugin',
-            label: T.MH.HM.BUILD_PLUGIN,
-            icon: 'extension',
-            action: () => openBuildPluginDialog(this._matDialog),
-          },
-          {
-            type: 'action',
-            id: 'help-quick-tour',
-            label: T.MH.HM.QUICK_TOUR,
-            icon: 'explore',
-            action: () => this._startQuickTour(),
-          },
-          {
-            type: 'action',
-            id: 'tour-create-task',
-            label: T.MH.HM.CREATE_TASK,
-            icon: 'add_task',
-            action: () => this._startTour(TourId.CreateTask),
-          },
-          {
-            type: 'action',
-            id: 'tour-keyboard',
-            label: T.MH.HM.KEYBOARD,
-            icon: 'directions',
-            action: () => this._startTour(TourId.KeyboardNav),
-          },
-        ],
-      },
-
-      {
-        type: 'route',
-        id: 'settings',
-        label: T.MH.SETTINGS,
-        icon: NAV_SECTION_ICON.SETTINGS,
-        route: '/config',
-        tourClass: 'tour-settingsMenuBtn',
-      },
     ],
     fullModeByDefault: true,
     showLabels: true,
@@ -463,25 +427,6 @@ export class MagicNavConfigService {
         workContext: inboxContext,
         workContextType: WorkContextType.PROJECT,
         defaultIcon: 'inbox',
-      });
-    }
-
-    items.push({
-      type: 'route',
-      id: 'smart-eisenhower',
-      label: T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX,
-      icon: NAV_SECTION_ICON.EISENHOWER,
-      route: '/eisenhower',
-    });
-
-    if (this.isSchedulerEnabled()) {
-      items.push({
-        type: 'route',
-        id: 'schedule',
-        label: 'Calendar',
-        icon: 'calendar_month',
-        route: '/schedule',
-        featureConfigKey: 'isSchedulerEnabled',
       });
     }
 

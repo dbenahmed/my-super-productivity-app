@@ -55,6 +55,7 @@ import { testWebdavConnection } from '../../../op-log/sync-providers/file-based/
 import { CertTrustService } from '../../../features/issue/cert-trust.service';
 import { discoverNextcloudUserId } from '../../../op-log/sync-providers/file-based/webdav/discover-nextcloud-user-id';
 import type { OneDrivePrivateCfg } from '../../../op-log/sync-providers/file-based/onedrive/onedrive.model';
+import type { GoogleDrivePrivateCfg } from '../../../op-log/sync-providers/file-based/google-drive/google-drive.model';
 import type { LocalFileSyncPrivateCfg } from '@sp/sync-providers/local-file';
 import type { SuperSyncPrivateCfg } from '@sp/sync-providers/super-sync';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../../util/dialog-auto-focus';
@@ -431,6 +432,8 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     localFileSync: {},
     webDav: {},
     nextcloud: {},
+    oneDrive: {},
+    googleDrive: {},
     superSync: {},
     _isInitialSetup: true,
     _activeProviderId: null,
@@ -564,6 +567,11 @@ export class DialogSyncCfgComponent implements AfterViewInit {
         ...providerSpecificUpdate,
         oneDrive: privateCfg as OneDrivePrivateCfg,
       };
+    } else if (providerId === SyncProviderId.GoogleDrive && privateCfg) {
+      providerSpecificUpdate = {
+        ...providerSpecificUpdate,
+        googleDrive: privateCfg as GoogleDrivePrivateCfg,
+      };
     }
 
     Object.assign(this._tmpUpdatedCfg, providerSpecificUpdate, {
@@ -660,6 +668,63 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     }
   }
 
+  private async _persistGoogleDriveFormCfgBeforeAuth(
+    providerId: SyncProviderId,
+  ): Promise<void> {
+    if (providerId !== SyncProviderId.GoogleDrive) {
+      return;
+    }
+    const gdriveProvider = await this._providerManager.getProviderById(providerId);
+    if (!gdriveProvider) {
+      return;
+    }
+
+    const existingCfg = (await gdriveProvider.privateCfg.load()) as
+      | GoogleDrivePrivateCfg
+      | null
+      | undefined;
+    const formGdriveCfg = this._tmpUpdatedCfg.googleDrive || {};
+    const clientId = (formGdriveCfg.clientId ?? existingCfg?.clientId ?? '').trim();
+    const clientSecret = (
+      formGdriveCfg.clientSecret ??
+      existingCfg?.clientSecret ??
+      ''
+    ).trim();
+    const syncFolderPath =
+      (formGdriveCfg.syncFolderPath ?? existingCfg?.syncFolderPath ?? '').trim() ||
+      'Super Productivity Sync';
+
+    if (!clientId) {
+      SyncLog.err('GoogleDrive cfg save: missing required clientId');
+      this._snackService.open({
+        type: 'ERROR',
+        msg: T.F.SYNC.S.INCOMPLETE_CFG,
+      });
+      return;
+    }
+
+    const identityChanged =
+      !existingCfg ||
+      clientId !== (existingCfg.clientId ?? '').trim() ||
+      clientSecret !== (existingCfg.clientSecret ?? '').trim();
+
+    const mergedCfg: GoogleDrivePrivateCfg = {
+      encryptKey: existingCfg?.encryptKey,
+      isEncryptionEnabled: existingCfg?.isEncryptionEnabled,
+      clientId,
+      clientSecret: clientSecret || undefined,
+      syncFolderPath,
+      accessToken: identityChanged ? '' : existingCfg?.accessToken,
+      refreshToken: identityChanged ? '' : existingCfg?.refreshToken,
+      tokenExpiresAt: identityChanged ? 0 : existingCfg?.tokenExpiresAt,
+    };
+    await gdriveProvider.privateCfg.setComplete(mergedCfg);
+
+    if (isSyncTargetChanged(existingCfg, mergedCfg)) {
+      this._providerManager.notifyProviderTargetChanged();
+    }
+  }
+
   async save(): Promise<void> {
     // Check if form is valid
     if (!this.form.valid) {
@@ -699,6 +764,8 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     if (providerId && this._tmpUpdatedCfg.isEnabled) {
       if (providerId === SyncProviderId.OneDrive) {
         await this._persistOneDriveFormCfgBeforeAuth(providerId);
+      } else if (providerId === SyncProviderId.GoogleDrive) {
+        await this._persistGoogleDriveFormCfgBeforeAuth(providerId);
       }
 
       await this.syncWrapperService.configuredAuthForSyncProviderIfNecessary(providerId);
@@ -881,6 +948,8 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     try {
       if (providerId === SyncProviderId.OneDrive) {
         await this._persistOneDriveFormCfgBeforeAuth(providerId);
+      } else if (providerId === SyncProviderId.GoogleDrive) {
+        await this._persistGoogleDriveFormCfgBeforeAuth(providerId);
       }
 
       const result =

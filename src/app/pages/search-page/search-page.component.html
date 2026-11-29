@@ -1,44 +1,57 @@
 <div class="search-page">
   <div class="search-header">
-    <mat-form-field
-      class="search-field"
-      appearance="outline"
-      subscriptSizing="dynamic"
-    >
-      <mat-label>{{ T.F.SEARCH_BAR.PLACEHOLDER | translate }}</mat-label>
+    <div class="tt-search-box">
+      <mat-icon
+        class="tt-search-box__icon"
+        aria-hidden="true"
+        >search</mat-icon
+      >
       <input
         #inputEl
-        matInput
+        type="text"
+        class="tt-search-box__input"
         [formControl]="searchForm"
         [placeholder]="T.F.SEARCH_BAR.PLACEHOLDER | translate"
+        [attr.aria-label]="T.F.SEARCH_BAR.PLACEHOLDER | translate"
       />
       @if (searchForm.value) {
         <button
-          mat-icon-button
-          matSuffix
+          type="button"
+          class="tt-search-box__clear"
           (click)="clearSearch()"
           [attr.aria-label]="T.G.CLEAR | translate"
         >
-          <mat-icon>clear</mat-icon>
+          <mat-icon>close</mat-icon>
         </button>
       }
-    </mat-form-field>
+    </div>
 
-    <mat-checkbox
-      class="include-completed-toggle"
-      [formControl]="includeCompletedForm"
-    >
-      {{ T.F.SEARCH_BAR.INCLUDE_COMPLETED | translate }}
-    </mat-checkbox>
+    <label class="include-completed-toggle">
+      <input
+        type="checkbox"
+        class="tt-search-checkbox"
+        [formControl]="includeCompletedForm"
+      />
+      <span>{{ T.F.SEARCH_BAR.INCLUDE_COMPLETED | translate }}</span>
+    </label>
   </div>
 
   <div class="search-results">
     @let results = filteredResults$ | async;
     @let hasHiddenCompleted = hasHiddenCompleted$ | async;
     @if (results && results.length > 0) {
-      <mat-list>
+      <div
+        class="tt-search-list"
+        role="list"
+      >
         @for (item of results; track trackByFn($index, item)) {
-          <mat-list-item (click)="navigateToItem(item)">
+          <div
+            class="tt-search-row"
+            role="listitem"
+            tabindex="0"
+            (click)="navigateToItem(item)"
+            (keydown.enter)="navigateToItem(item)"
+          >
             <div class="search-result-content">
               <div class="task-info">
                 @if (item.parentId && item.parentTitle) {
@@ -85,6 +98,7 @@
                       {{ T.F.SEARCH_BAR.DELETED | translate }}
                     </span>
                     <button
+                      type="button"
                       (click)="restoreDeletedItem(item, $event)"
                       [attr.aria-label]="
                         T.F.TASK.D_RECENTLY_DELETED.RESTORE_ARIA
@@ -100,6 +114,7 @@
                   @if (item.isArchiveTask) {
                     <mat-icon class="archive-icon">archive</mat-icon>
                     <button
+                      type="button"
                       (click)="viewArchivedTaskDetails(item, $event)"
                       [title]="T.F.WORKLOG.CMP.VIEW_TASK_DETAILS | translate"
                       aria-label="view details"
@@ -112,9 +127,9 @@
                 </div>
               </div>
             </div>
-          </mat-list-item>
+          </div>
         }
-      </mat-list>
+      </div>
     } @else if (searchForm.value && searchForm.value.trim()) {
       <div class="no-results">
         <mat-icon>search_off</mat-icon>

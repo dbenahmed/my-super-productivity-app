@@ -28,24 +28,157 @@
   ></div>
 }
 
+@if (!isMobile()) {
+  <aside
+    class="nav-rail"
+    aria-label="Primary navigation"
+  >
+    <div class="nav-rail__group">
+      <button
+        type="button"
+        class="nav-rail__btn"
+        [class.is-active]="activeRailTab() === 'tasks'"
+        (click)="onTasksRailClick()"
+        [matTooltip]="
+          activeRailTab() === 'tasks'
+            ? showSecondaryDrawer()
+              ? 'Tasks (collapse list)'
+              : 'Tasks (expand list)'
+            : 'Tasks'
+        "
+        matTooltipPosition="right"
+        aria-label="Tasks"
+        data-testid="rail-tasks-btn"
+      >
+        <mat-icon>check_box</mat-icon>
+      </button>
+
+      <a
+        class="nav-rail__btn"
+        [class.is-active]="activeRailTab() === 'eisenhower'"
+        [routerLink]="['/eisenhower']"
+        (click)="navigateFromRail('/eisenhower', $event)"
+        [matTooltip]="T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX | translate"
+        matTooltipPosition="right"
+        [attr.aria-label]="T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX | translate"
+        data-testid="rail-eisenhower-btn"
+      >
+        <mat-icon>{{ NAV_SECTION_ICON.EISENHOWER }}</mat-icon>
+      </a>
+
+      @if (isSchedulerEnabled()) {
+        <a
+          class="nav-rail__btn"
+          [class.is-active]="activeRailTab() === 'schedule'"
+          [routerLink]="['/schedule']"
+          (click)="navigateFromRail('/schedule', $event)"
+          matTooltip="Calendar"
+          matTooltipPosition="right"
+          aria-label="Calendar"
+          data-testid="rail-calendar-btn"
+        >
+          <mat-icon>calendar_month</mat-icon>
+        </a>
+      }
+
+      @if (isDataLoaded() && isFocusModeEnabled()) {
+        <div
+          class="nav-rail__focus"
+          [class.is-active]="activeRailTab() === 'focus'"
+          data-testid="rail-focus-btn"
+        >
+          <focus-button></focus-button>
+        </div>
+      }
+
+      @if (isSearchEnabled()) {
+        <a
+          class="nav-rail__btn"
+          [class.is-active]="activeRailTab() === 'search'"
+          [routerLink]="['/search']"
+          (click)="navigateFromRail('/search', $event)"
+          [matTooltip]="T.MH.SEARCH | translate"
+          matTooltipPosition="right"
+          [attr.aria-label]="T.MH.SEARCH | translate"
+          data-testid="rail-search-btn"
+        >
+          <mat-icon>{{ NAV_SECTION_ICON.SEARCH }}</mat-icon>
+        </a>
+      }
+    </div>
+
+    <div class="nav-rail__group nav-rail__bottom">
+      <a
+        class="nav-rail__btn tour-settingsMenuBtn"
+        [class.is-active]="activeRailTab() === 'config'"
+        [routerLink]="['/config']"
+        (click)="navigateFromRail('/config', $event)"
+        [matTooltip]="T.MH.SETTINGS | translate"
+        matTooltipPosition="right"
+        [attr.aria-label]="T.MH.SETTINGS | translate"
+        data-testid="rail-settings-btn"
+      >
+        <mat-icon>{{ NAV_SECTION_ICON.SETTINGS }}</mat-icon>
+      </a>
+
+      <button
+        type="button"
+        class="nav-rail__btn"
+        [matMenuTriggerFor]="railMoreActionsMenu"
+        [matTooltip]="T.G.MORE_ACTIONS | translate"
+        matTooltipPosition="right"
+        [attr.aria-label]="T.G.MORE_ACTIONS | translate"
+        data-testid="rail-more-actions-btn"
+      >
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+    </div>
+  </aside>
+}
+
+<mat-menu #railMoreActionsMenu="matMenu">
+  @for (actionItem of moreActionsItems(); track actionItem.id) {
+    @if (actionItem.type === 'separator') {
+      <mat-divider></mat-divider>
+    } @else {
+      <button
+        type="button"
+        mat-menu-item
+        (click)="onMoreActionClick(actionItem)"
+      >
+        <mat-icon>{{ actionItem.icon }}</mat-icon>
+        <span>{{ actionItem.label || '' | translate }}</span>
+      </button>
+    }
+  }
+</mat-menu>
+
 <!-- On mobile the drawer is rendered on first open and then kept: rebuilding its
      rows on every open is what made the menu button feel unresponsive (#10820). -->
 @if (!isMobile() || isMobileNavRendered()) {
-  <!-- Main Navigation Sidebar -->
+  <!-- Tasks Secondary Navigation Drawer -->
   <nav
     class="nav-sidenav"
     [@mobileNavRight]="
       isMobile() ? (showMobileMenuOverlay() ? 'visible' : 'hidden') : 'desktop'
     "
-    [class.fullMode]="isFullMode() || isMobile()"
-    [class.compactMode]="!isFullMode() && !isMobile()"
+    [class.fullMode]="showSecondaryDrawer() || isMobile()"
+    [class.compactMode]="!showSecondaryDrawer() && !isMobile()"
     [class.mobile]="isMobile()"
     [class.position-right]="isMobile()"
     [class.animate]="animateWidth()"
     [class.resizing]="isResizing()"
     [style.width.px]="sidenavWidth()"
     [attr.aria-label]="T.MH.PROJECT_MENU | translate"
-    [attr.aria-hidden]="isMobile() && !showMobileMenuOverlay() ? 'true' : null"
+    [attr.aria-hidden]="
+      isMobile()
+        ? !showMobileMenuOverlay()
+          ? 'true'
+          : null
+        : !showSecondaryDrawer()
+          ? 'true'
+          : null
+    "
     [cdkTrapFocus]="isMobileNavOpen()"
     [cdkTrapFocusAutoCapture]="isMobileNavOpen()"
     (keydown)="onNavKeyDown($event)"
@@ -76,18 +209,71 @@
           <path d="M4 4l12 12M16 4L4 16" />
         </svg>
       </button>
+
+      <div class="mobile-rail-strip">
+        <button
+          type="button"
+          class="nav-rail__btn"
+          [class.is-active]="activeRailTab() === 'eisenhower'"
+          (click)="onMobileQuickNavigate('/eisenhower')"
+          [attr.aria-label]="T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX | translate"
+        >
+          <mat-icon>{{ NAV_SECTION_ICON.EISENHOWER }}</mat-icon>
+        </button>
+        @if (isSchedulerEnabled()) {
+          <button
+            type="button"
+            class="nav-rail__btn"
+            [class.is-active]="activeRailTab() === 'schedule'"
+            (click)="onMobileQuickNavigate('/schedule')"
+            aria-label="Calendar"
+          >
+            <mat-icon>calendar_month</mat-icon>
+          </button>
+        }
+        @if (isDataLoaded() && isFocusModeEnabled()) {
+          <div class="nav-rail__focus">
+            <focus-button></focus-button>
+          </div>
+        }
+        @if (isSearchEnabled()) {
+          <button
+            type="button"
+            class="nav-rail__btn"
+            [class.is-active]="activeRailTab() === 'search'"
+            (click)="onMobileQuickNavigate('/search')"
+            [attr.aria-label]="T.MH.SEARCH | translate"
+          >
+            <mat-icon>{{ NAV_SECTION_ICON.SEARCH }}</mat-icon>
+          </button>
+        }
+        <button
+          type="button"
+          class="nav-rail__btn"
+          [class.is-active]="activeRailTab() === 'config'"
+          (click)="onMobileQuickNavigate('/config')"
+          [attr.aria-label]="T.MH.SETTINGS | translate"
+        >
+          <mat-icon>{{ NAV_SECTION_ICON.SETTINGS }}</mat-icon>
+        </button>
+        <button
+          type="button"
+          class="nav-rail__btn"
+          [matMenuTriggerFor]="railMoreActionsMenu"
+          [attr.aria-label]="T.G.MORE_ACTIONS | translate"
+        >
+          <mat-icon>more_horiz</mat-icon>
+        </button>
+      </div>
     }
 
-    <!-- Desktop Toggle Button (inside sidenav) -->
-    @if (!isMobile()) {
+    <!-- Desktop Toggle Button (inside Tasks sidenav) -->
+    @if (showSecondaryDrawer()) {
       <button
-        class="mode-toggle"
-        [class.visible]="!isMobile()"
+        class="mode-toggle visible"
         (click)="toggleSideNavMode()"
-        [attr.aria-label]="
-          isFullMode() ? 'Switch to compact mode' : 'Switch to full mode'
-        "
-        [attr.aria-expanded]="isFullMode()"
+        aria-label="Collapse tasks sidebar"
+        [attr.aria-expanded]="true"
       >
         <svg
           width="20"
@@ -97,7 +283,7 @@
           stroke="currentColor"
           stroke-width="2"
         >
-          <path [attr.d]="isFullMode() ? 'M13 4l-6 6 6 6' : 'M7 4l6 6-6 6'" />
+          <path d="M13 4l-6 6 6 6" />
         </svg>
       </button>
     }
@@ -245,10 +431,9 @@
 }
 
 <!-- Resize Handle (moved outside scrolling container) -->
-@if (config().resizable && !isMobile()) {
+@if (config().resizable && showSecondaryDrawer()) {
   <div
     class="resize-handle position-left"
-    [class.compactMode-handle]="!isFullMode()"
     (mousedown)="onResizeStart($event)"
     [attr.aria-label]="'Resize sidenav'"
     role="separator"

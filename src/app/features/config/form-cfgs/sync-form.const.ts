@@ -197,6 +197,7 @@ export const SYNC_FORM: ConfigFormSection<SyncConfig> = {
         options: [
           { label: 'SuperSync (Beta)', value: SyncProviderId.SuperSync },
           { label: SyncProviderId.Dropbox, value: SyncProviderId.Dropbox },
+          { label: 'Google Drive', value: SyncProviderId.GoogleDrive },
           { label: 'Nextcloud', value: SyncProviderId.Nextcloud },
           ...(IS_ONEDRIVE_SUPPORTED
             ? [
@@ -405,6 +406,55 @@ export const SYNC_FORM: ConfigFormSection<SyncConfig> = {
         },
       ],
     },
+    // Google Drive provider form fields
+    {
+      hideExpression: (m, v, field) =>
+        isNotSyncProvider(field, 1, SyncProviderId.GoogleDrive),
+      resetOnHide: false,
+      key: 'googleDrive',
+      fieldGroup: [
+        {
+          type: 'tpl',
+          templateOptions: {
+            tag: 'div',
+            text: 'Uses Google Drive API directly (drive.file scope) so your local database stays safe with zero file locks across Desktop, Web, and Android. Create an OAuth Client ID in Google Cloud Console with Google Drive API enabled.',
+            class: 'info-panel',
+          },
+        },
+        {
+          key: 'clientId',
+          type: 'input',
+          templateOptions: {
+            label: 'Google OAuth Client ID',
+            description:
+              'Use ONE "Desktop app" OAuth Client ID across both Desktop (Electron) and Android! (Only browser Web mode needs a Web Client ID.)',
+          },
+          expressions: {
+            'props.required': (field: FormlyFieldConfig) =>
+              isSyncProvider(field, 2, SyncProviderId.GoogleDrive),
+          },
+        },
+        {
+          key: 'clientSecret',
+          type: 'input',
+          templateOptions: {
+            type: 'password',
+            label: 'Client Secret (optional — Desktop OAuth only)',
+            description:
+              'Required only if Google Cloud Console issued a Client Secret for a Desktop app OAuth client.',
+          },
+        },
+        {
+          key: 'syncFolderPath',
+          type: 'input',
+          templateOptions: {
+            label: 'Google Drive Sync Folder Name',
+            description: 'Folder in your Google Drive (e.g. Super Productivity Sync)',
+          },
+        },
+      ],
+    },
+
     // OneDrive provider form fields
     {
       hideExpression: (m, v, field) =>

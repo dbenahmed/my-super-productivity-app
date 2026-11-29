@@ -96,11 +96,6 @@
 
       @if (isDataLoaded()) {
         <div class="header-action-group secondary-action-group counters-action-group">
-          <!-- Focus button: keep the entry point discoverable on desktop and
-               mobile (#8157). -->
-          @if (isFocusModeEnabled()) {
-            <focus-button></focus-button>
-          }
           <!-- Inline while there is room for their readouts -- an elapsed time,
                a count -- which is the whole point of a counter button and the
                reason these are not behind a tray on desktop. Below 600px they

@@ -36,17 +36,13 @@ import { NavigateToTaskService } from '../../core-ui/navigate-to-task/navigate-t
 import { AsyncPipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
-import { MatInput } from '@angular/material/input';
 import { IssueIconPipe } from '../../features/issue/issue-icon/issue-icon.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TagComponent } from '../../features/tag/tag/tag.component';
-import { MatList, MatListItem } from '@angular/material/list';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatDialog } from '@angular/material/dialog';
 import { DialogViewArchivedTaskComponent } from '../../features/tasks/dialog-view-archived-task/dialog-view-archived-task.component';
 import { Log } from '../../core/log';
 import { MenuTreeService } from '../../features/menu-tree/menu-tree.service';
-import { MatCheckbox } from '@angular/material/checkbox';
 import { RecentlyDeletedService } from '../../features/tasks/recently-deleted/recently-deleted.service';
 import {
   getRestoreTaskPayload,
@@ -69,15 +65,9 @@ const MIN_DELETED_RESULTS = 5;
     MatIcon,
     ReactiveFormsModule,
     MatIconButton,
-    MatInput,
     IssueIconPipe,
     TranslatePipe,
     TagComponent,
-    MatList,
-    MatListItem,
-    MatFormField,
-    MatLabel,
-    MatCheckbox,
   ],
 })
 export class SearchPageComponent implements OnInit {

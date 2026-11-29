@@ -287,5 +287,11 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
       tenantId: 'common',
       syncFolderPath: 'Super Productivity',
     },
+
+    googleDrive: {
+      clientId: '',
+      clientSecret: '',
+      syncFolderPath: 'Super Productivity Sync',
+    },
   },
 } as const;

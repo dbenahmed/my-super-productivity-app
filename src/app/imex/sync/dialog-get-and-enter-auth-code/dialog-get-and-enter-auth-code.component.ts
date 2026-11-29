@@ -24,6 +24,7 @@ import { Subscription } from 'rxjs';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { SnackService } from '../../../core/snack/snack.service';
 import { IS_ELECTRON } from '../../../app.constants';
+import { IS_NATIVE_PLATFORM } from '../../../util/is-native-platform';
 import { validateOAuthState } from '../oauth-state.util';
 
 @Component({
@@ -76,9 +77,13 @@ export class DialogGetAndEnterAuthCodeComponent implements OnDestroy {
   constructor() {
     this._matDialogRef.disableClose = true;
 
-    // Listen for OAuth callback on native and Electron for automatic auth completion.
-    if (this.isNativePlatform || this.isElectron) {
-      const expectedProvider = this.data.providerName.toLowerCase();
+    // Listen for OAuth callback on native (Google Drive) and Electron for automatic auth completion.
+    const expectedProvider = this.data.providerName.toLowerCase();
+    if (
+      this.isNativePlatform ||
+      this.isElectron ||
+      (IS_NATIVE_PLATFORM && expectedProvider === 'googledrive')
+    ) {
       this._authCodeSub = this._oauthCallbackHandler.authCodeReceived$.subscribe(
         (data) => {
           if (data.provider !== expectedProvider) {
@@ -133,10 +138,11 @@ export class DialogGetAndEnterAuthCodeComponent implements OnDestroy {
       // callback URL is malformed or attacker-crafted. Raw code-only paste (no URL)
       // is fine: it won't match the PKCE verifier on token exchange.
       const stateFromUrl = parsedUrl.searchParams.get('state');
-      if (this.data.providerName.toLowerCase() === 'onedrive') {
+      const providerKey = this.data.providerName.toLowerCase();
+      if (providerKey === 'onedrive' || providerKey === 'googledrive') {
         // Missing and mismatched state both fail closed with the same retry
         // message — the user can't act differently on the two cases.
-        if (!stateFromUrl || !validateOAuthState('onedrive', stateFromUrl)) {
+        if (!stateFromUrl || !validateOAuthState(providerKey, stateFromUrl)) {
           this._snackService.open({
             type: 'ERROR',
             msg: T.F.SYNC.S.OAUTH_STATE_INVALID,

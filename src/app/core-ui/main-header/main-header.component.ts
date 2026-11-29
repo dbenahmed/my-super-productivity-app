@@ -46,7 +46,6 @@ import { RemoteTrackingPillComponent } from '../../features/tracking-presence/re
 import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
 import { DesktopPanelButtonsComponent } from './desktop-panel-buttons/desktop-panel-buttons.component';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FocusButtonComponent } from './focus-button/focus-button.component';
 import { EmlDropDirective } from '../../core/drop-paste-input/eml-drop.directive';
 import { wheelDeltaPx } from '../../util/wheel-delta-px';
 import { openSyncSettingsDialog } from '../../imex/sync/open-sync-settings-dialog';
@@ -81,7 +80,6 @@ const ACTION_ROW_REVEAL_PIN_MS = 400;
     TrackedTaskPillComponent,
     RemoteTrackingPillComponent,
     DesktopPanelButtonsComponent,
-    FocusButtonComponent,
   ],
 })
 export class MainHeaderComponent implements OnDestroy {
@@ -245,8 +243,6 @@ export class MainHeaderComponent implements OnDestroy {
   readonly isTimeTrackingEnabled = computed(() => {
     return this.globalConfigService.appFeatures().isTimeTrackingEnabled;
   });
-  // Keep the focus entry point visible on mobile too when the feature is enabled.
-  // Otherwise Android users can only discover focus mode by rotating to a wider layout (#8157).
   readonly isFocusModeEnabled = computed(
     () => this.globalConfigService.appFeatures().isFocusModeEnabled,
   );

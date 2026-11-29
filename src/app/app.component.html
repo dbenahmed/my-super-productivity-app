@@ -41,27 +41,30 @@
   the shell with CSS would avoid the teardown. Only visible when profiling
   overlay *close*.
 -->
-@if (isShowFocusOverlay()) {
-  @defer (on immediate) {
-    <focus-mode-overlay @warp></focus-mode-overlay>
-  }
-} @else {
-  <div
-    class="app-container"
-    [style.height]="iosShellHeight()"
-    [style.min-height]="iosShellHeight()"
-    [class.has-mobile-bottom-nav]="isShowMobileButtonNav()"
-    [class.is-multi-selecting]="isMultiSelecting()"
-    [class.has-vertical-action-bar]="isVerticalActionBar()"
-    [class.app-entrance]="isAppEntrance() && isDataLoaded()"
-    [dir]="isRTL ? 'rtl' : 'ltr'"
+<div
+  class="app-container"
+  [style.height]="iosShellHeight()"
+  [style.min-height]="iosShellHeight()"
+  [class.has-mobile-bottom-nav]="isShowMobileButtonNav()"
+  [class.is-multi-selecting]="isMultiSelecting()"
+  [class.has-vertical-action-bar]="isVerticalActionBar()"
+  [class.app-entrance]="isAppEntrance() && isDataLoaded()"
+  [dir]="isRTL ? 'rtl' : 'ltr'"
+>
+  <magic-side-nav
+    #magicSideNav
+    [activeWorkContextId]="getActiveWorkContextId()"
   >
-    <magic-side-nav
-      #magicSideNav
-      [activeWorkContextId]="getActiveWorkContextId()"
-    >
-    </magic-side-nav>
+  </magic-side-nav>
 
+  @if (isShowFocusOverlay()) {
+    @defer (on immediate) {
+      <focus-mode-overlay
+        class="focus-mode-workspace"
+        @warp
+      ></focus-mode-overlay>
+    }
+  } @else {
     <main
       #mainContent
       class="main-content"
@@ -92,16 +95,16 @@
       </right-panel>
       <task-multi-select-bar></task-multi-select-bar>
     </main>
+  }
 
-    <!-- Mobile Bottom Navigation -->
-    @if (isShowMobileButtonNav()) {
-      <mobile-bottom-nav
-        [isEntrance]="isAppEntrance()"
-        (toggleMobileNavEvent)="magicSideNav.toggleMobileNav()"
-      ></mobile-bottom-nav>
-    }
-  </div>
-}
+  <!-- Mobile Bottom Navigation -->
+  @if (!isShowFocusOverlay() && isShowMobileButtonNav()) {
+    <mobile-bottom-nav
+      [isEntrance]="isAppEntrance()"
+      (toggleMobileNavEvent)="magicSideNav.toggleMobileNav()"
+    ></mobile-bottom-nav>
+  }
+</div>
 <!-- -->
 
 <!-- One host for part 1 and the tour, so the chip can slide from one into the other.

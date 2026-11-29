@@ -32,6 +32,11 @@ const SAFE_LOCAL_STORAGE_KEYS: readonly string[] = [
 ];
 
 const SP_TT_KEY_PREFIX = 'sp_tt_';
+// Keep OAuth credentials/tokens and device-specific backup targets out of portable .zip archives.
+const EXCLUDED_PREF_KEYS: ReadonlySet<string> = new Set([
+  'sp_tt_gdrive_backup_cfg',
+  'sp_tt_folder_zip_backup_cfg',
+]);
 
 interface ClipboardImageManifestEntry {
   id: string;
@@ -70,7 +75,10 @@ const collectPortableLocalPrefs = (): Record<string, string> => {
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key) continue;
-    if (key.startsWith(SP_TT_KEY_PREFIX) || allowedExact.has(key)) {
+    if (
+      !EXCLUDED_PREF_KEYS.has(key) &&
+      (key.startsWith(SP_TT_KEY_PREFIX) || allowedExact.has(key))
+    ) {
       const value = localStorage.getItem(key);
       if (value !== null) {
         prefs[key] = value;
@@ -252,6 +260,7 @@ export class FullBackupBundleService {
     for (const [key, value] of Object.entries(bundle.localPrefs)) {
       if (
         typeof value === 'string' &&
+        !EXCLUDED_PREF_KEYS.has(key) &&
         (key.startsWith(SP_TT_KEY_PREFIX) || allowedExact.has(key))
       ) {
         localStorage.setItem(key, value);

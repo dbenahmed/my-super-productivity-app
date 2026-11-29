@@ -82,3 +82,125 @@
   line-height: 1.45;
   color: var(--tt-text-muted);
 }
+
+.backup-muted {
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-muted);
+}
+
+.backup-error {
+  font-size: var(--tt-font-xs);
+  color: var(--c-warn);
+  overflow-wrap: anywhere;
+}
+
+.backup-badge {
+  padding: 2px 8px;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg-surface);
+  color: var(--tt-text-secondary);
+  font-size: var(--tt-font-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.backup-badge--ok {
+  border-color: var(--tt-accent);
+  color: var(--tt-accent);
+}
+
+.backup-guide {
+  padding: 8px 10px;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg-surface);
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-secondary);
+
+  summary {
+    cursor: pointer;
+    font-weight: var(--font-weight-semibold);
+    color: var(--tt-text-primary);
+  }
+
+  ol {
+    margin: 8px 0 2px;
+    padding-left: 18px;
+    line-height: 1.5;
+  }
+}
+
+.backup-config-grid,
+.backup-schedule-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.backup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-secondary);
+
+  input,
+  select {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: var(--tt-radius-sm);
+    border: 1px solid var(--tt-border);
+    background: var(--tt-bg-surface);
+    color: var(--tt-text-primary);
+    font-size: var(--tt-font-meta);
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+}
+
+.backup-field--narrow {
+  flex: 0 0 110px;
+}
+
+.backup-status-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-top: 4px;
+  border-top: 1px solid var(--tt-border);
+}
+
+.backup-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--tt-radius-sm);
+  background: var(--tt-bg-surface);
+}
+
+.backup-list-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.backup-list-name {
+  font-size: var(--tt-font-xs);
+  font-family: var(--font-mono-stack);
+  color: var(--tt-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -10,6 +10,7 @@
 // Apply glass/blur/tint to `.nav-sidenav` (inner) instead. See velvet.css and
 // liquid-glass.css for the correct pattern.
 :host {
+  --tt-rail-width: 48px;
   --sidenav-width-expanded: var(--tt-sidebar-width, 230px);
   --mobile-breakpoint: 768px;
   // Collapse/expand choreography: the `-l` step on the repo's enter curve, so
@@ -21,8 +22,11 @@
   --mat-menu-item-spacing: 4px;
   --sidenav-border-color: var(--tt-border);
 
-  // Ensure the component itself participates in layout and animates width
-  display: block;
+  // Ensure the component itself participates in layout as an in-flow double sidebar
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
   flex: 0 0 auto;
   transition: none;
   will-change: width;
@@ -137,18 +141,114 @@
   opacity: 1;
 }
 
-// Main sidenav
+// Primary icon rail (TickTick first left bar)
+.nav-rail {
+  position: relative;
+  flex: 0 0 var(--tt-rail-width);
+  width: var(--tt-rail-width);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 12px;
+  box-sizing: border-box;
+  background: var(--tt-bg-sidebar);
+  border-inline-end: 1px solid var(--sidenav-border-color);
+  z-index: 2;
+  -webkit-app-region: no-drag;
+
+  :host-context(.isMac.isElectron) & {
+    padding-top: calc(10px + var(--mac-title-bar-padding, 0px));
+  }
+}
+
+.nav-rail__group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.nav-rail__bottom {
+  margin-top: auto;
+}
+
+.nav-rail__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--tt-radius);
+  background: transparent;
+  color: var(--sidenav-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    background: var(--sidenav-hover-bg);
+    color: var(--sidenav-text-hover);
+  }
+
+  &.is-active {
+    background: var(--sidenav-item-active-bg);
+    color: var(--tt-accent);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}
+
+.nav-rail__focus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--tt-radius);
+
+  &.is-active {
+    background: var(--sidenav-item-active-bg);
+    color: var(--tt-accent);
+  }
+}
+
+.mobile-rail-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sidenav-border-color);
+}
+
+// Main sidenav (Tasks secondary drawer)
 .nav-sidenav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
   width: var(--sidenav-width-expanded);
   background: var(--sidenav-bg);
-  border-right: 1px solid var(--sidenav-border-color);
+  border-inline-end: 1px solid var(--sidenav-border-color);
   // Default: don't animate width
   transition: none;
-  z-index: 1002;
+  z-index: 1;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -182,35 +282,23 @@
     backdrop-filter: blur(20px) saturate(180%);
   }
 
-  // CompactMode state (desktop)
+  // Hidden secondary drawer state (desktop when non-tasks tab active or collapsed)
   &.compactMode {
-    scrollbar-width: none;
-    scrollbar-gutter: stable both-edges;
-
-    // The toggle rides the panel's animated edge into the rail on its own
-    // `right` anchor — what cannot be interpolated is `right: auto` + `left:
-    // 50%`, which is what used to jump the button across the panel the instant a
-    // collapse started. A flat `right: 8px` is interpolatable but not centred:
-    // in the rail it leaves the button a few px off the icon column it sits
-    // above. `50%` plus a half-width translate lands it centred without pinning
-    // either the rail width or the button's own, and both properties still
-    // interpolate.
-    .mode-toggle {
-      right: 50%;
-      transform: translateX(50%);
-    }
-
-    // `position-right` anchors the toggle from `left` instead. Its `right` is
-    // already `auto` there, so nothing here has to fight the one change that
-    // cannot be interpolated.
-    &.position-right .mode-toggle {
-      left: 50%;
-      transform: translateX(-50%);
-    }
+    width: 0 !important;
+    border-inline-end: none;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   // Mobile specific
   &.mobile {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: auto;
+    right: 0;
+    z-index: 1002;
     width: var(--sidenav-width-expanded);
     background: var(--sidenav-bg-mobile);
     box-shadow: 4px 0 16px var(--c-dark-30);

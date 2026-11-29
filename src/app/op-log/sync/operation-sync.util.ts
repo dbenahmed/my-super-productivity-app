@@ -12,6 +12,7 @@ const FILE_BASED_PROVIDER_IDS: Set<SyncProviderId> = new Set([
   SyncProviderId.WebDAV,
   SyncProviderId.Dropbox,
   SyncProviderId.OneDrive,
+  SyncProviderId.GoogleDrive,
   SyncProviderId.LocalFile,
   SyncProviderId.Nextcloud,
 ]);

@@ -2,6 +2,7 @@ import { effect, inject, Injectable, Injector } from '@angular/core';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
+import { AutoZipBackupSchedulerService } from '../../imex/file-imex/auto-zip-backup-scheduler.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { SnackService } from '../snack/snack.service';
@@ -72,6 +73,7 @@ export class StartupService {
   private _imexMetaService = inject(ImexViewService);
   private _translateService = inject(TranslateService);
   private _localBackupService = inject(LocalBackupService);
+  private _autoZipBackupScheduler = inject(AutoZipBackupSchedulerService);
   private _globalConfigService = inject(GlobalConfigService);
   private _snackService = inject(SnackService);
   private _ratePromptService = inject(RatePromptService);
@@ -286,6 +288,7 @@ export class StartupService {
       // trigger backup init after
       this._localBackupService.init();
     }
+    this._autoZipBackupScheduler.init();
   }
 
   /**

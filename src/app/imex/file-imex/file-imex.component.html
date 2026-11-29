@@ -150,9 +150,10 @@
             Controlled via <code>--user-data-dir</code> launch flag.
           } @else {
             Changing this folder restarts the app so IndexedDB, localStorage prefs, auto
-            backups, and clipboard images live together in one folder. Close the app
-            before letting Google Drive sync this folder directly, or use Full Backup
-            (.zip) above anytime.
+            backups, and clipboard images live together on your local drive. Keep this
+            live folder outside Google Drive Desktop to prevent database file locks — use
+            <strong>Configure Sync &rarr; Google Drive</strong> for live Desktop &amp;
+            Android sync, and the weekly <code>.zip</code> backup options below.
           }
         </p>
         <div class="group-actions">
@@ -201,4 +202,349 @@
       </div>
     </section>
   }
+
+  <!-- Option B: Electron Local / Google Drive Desktop Synced .zip Backup Folder -->
+  <section class="group data-folder-group">
+    <h3 class="group-title">
+      Automatic .zip Backup Folder (Google Drive Desktop / Cloud Folder)
+    </h3>
+    <div class="data-folder-box">
+      <div class="data-folder-path-row">
+        <span class="data-folder-label">Backup folder</span>
+        @if (folderZipBackup.folderPath(); as zipDir) {
+          <code class="data-folder-path">{{ zipDir }}</code>
+        } @else {
+          <span class="backup-muted">Not configured yet</span>
+        }
+      </div>
+
+      <p class="data-folder-note">
+        Automatically saves portable full <code>.zip</code> snapshots (tasks, archives,
+        clipboard images, themes, preferences) into a folder watched by Google Drive for
+        Desktop, Dropbox, or OneDrive — without touching live database files.
+      </p>
+
+      <div class="group-actions">
+        <button
+          (click)="pickZipBackupFolder()"
+          color="primary"
+          mat-stroked-button
+          type="button"
+        >
+          <mat-icon>create_new_folder</mat-icon>
+          {{
+            folderZipBackup.folderPath() ? 'Change Backup Folder' : 'Choose Backup Folder'
+          }}
+        </button>
+
+        @if (folderZipBackup.folderPath()) {
+          <button
+            (click)="runFolderZipBackupNow()"
+            [disabled]="folderZipBackup.isBusy()"
+            color="primary"
+            mat-flat-button
+            type="button"
+          >
+            <mat-icon>backup</mat-icon>
+            {{ folderZipBackup.isBusy() ? 'Saving Backup...' : 'Back Up Now (.zip)' }}
+          </button>
+
+          <button
+            (click)="openZipBackupFolder()"
+            mat-stroked-button
+            type="button"
+          >
+            <mat-icon>folder_open</mat-icon>
+            Open Folder
+          </button>
+
+          <button
+            (click)="clearZipBackupFolder()"
+            mat-button
+            type="button"
+          >
+            <mat-icon>close</mat-icon>
+            Clear
+          </button>
+        }
+      </div>
+
+      @if (folderZipBackup.folderPath()) {
+        <div class="backup-schedule-row">
+          <label class="backup-field">
+            <span>Auto-backup schedule</span>
+            <select
+              #folderScheduleSelect
+              [value]="folderZipBackup.config().autoBackupInterval"
+              (change)="onFolderBackupIntervalChange(folderScheduleSelect.value)"
+            >
+              <option value="off">Off (Manual only)</option>
+              <option value="1h">Every Hour</option>
+              <option value="6h">Every 6 Hours</option>
+              <option value="24h">Daily (24h)</option>
+              <option value="7d">Weekly (7 days)</option>
+            </select>
+          </label>
+
+          <label class="backup-field backup-field--narrow">
+            <span>Keep last</span>
+            <input
+              #folderKeepInput
+              type="number"
+              min="1"
+              max="100"
+              [value]="folderZipBackup.config().maxBackupsToKeep"
+              (change)="onFolderBackupKeepChange(folderKeepInput.value)"
+            />
+          </label>
+        </div>
+
+        <div class="backup-status-row">
+          <span class="backup-muted">
+            Last backup: {{ formatTimestamp(folderZipBackup.config().lastBackupAt) }}
+            @if (folderZipBackup.config().lastBackupFileName; as lastFile) {
+              ({{ lastFile }})
+            }
+          </span>
+          @if (folderZipBackup.config().lastError; as folderErr) {
+            <span class="backup-error">{{ folderErr }}</span>
+          }
+        </div>
+
+        @if (folderZipBackup.backups().length > 0) {
+          <div class="backup-list">
+            @for (item of folderZipBackup.backups(); track item.fileName) {
+              <div class="backup-list-row">
+                <div class="backup-list-meta">
+                  <span class="backup-list-name">{{ item.fileName }}</span>
+                  <span class="backup-muted">
+                    {{ formatBytes(item.sizeBytes) }} ·
+                    {{ formatTimestamp(item.mtimeMs) }}
+                  </span>
+                </div>
+                <button
+                  (click)="restoreFromFolderZip(item.fileName)"
+                  [disabled]="restoringBackupId() !== null || folderZipBackup.isBusy()"
+                  color="primary"
+                  mat-stroked-button
+                  type="button"
+                >
+                  <mat-icon>restore</mat-icon>
+                  {{ restoringBackupId() === item.fileName ? 'Restoring...' : 'Restore' }}
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <span class="backup-muted">No .zip backups found in this folder yet.</span>
+        }
+      }
+    </div>
+  </section>
 }
+
+<!-- Option A: Direct Google Drive Cloud Backup (Electron + Web) -->
+<section class="group data-folder-group">
+  <h3 class="group-title">Google Drive Direct Cloud Backup</h3>
+  <div class="data-folder-box">
+    <div class="data-folder-path-row">
+      <span class="data-folder-label">Status</span>
+      @if (gdriveBackup.isConnected()) {
+        <span class="backup-badge backup-badge--ok">
+          Connected
+          @if (gdriveBackup.config().userEmail; as email) {
+            · {{ email }}
+          }
+        </span>
+      } @else {
+        <span class="backup-badge">Disconnected</span>
+      }
+    </div>
+
+    <p class="data-folder-note">
+      Uploads full portable <code>.zip</code> backups directly to a dedicated
+      <code>{{ gdriveBackup.config().folderName }}</code> folder in your Google Drive
+      using limited <code>drive.file</code> permissions (the app only sees files it
+      creates).
+    </p>
+
+    <details class="backup-guide">
+      <summary>Setup Guide: Create your own free Google OAuth Client ID</summary>
+      <ol>
+        <li>
+          Open Google Cloud Console, create/select a project, and enable
+          <strong>Google Drive API</strong>.
+        </li>
+        <li>
+          Under <strong>Google Auth platform / OAuth consent screen</strong>, set Audience
+          to <strong>External</strong> and add your Google account under
+          <strong>Test users</strong>.
+        </li>
+        <li>
+          Under <strong>Clients &rarr; Create Client</strong>: choose
+          <strong>Desktop app</strong> (recommended for Electron desktop) or
+          <strong>Web application</strong> (for browser, adding your app URL such as
+          <code>http://localhost:4200</code> as Authorized redirect URI).
+        </li>
+        <li>
+          Paste your <strong>Client ID</strong> (and Client Secret if Google gave you one
+          for a Desktop client) below, then click <strong>Connect Google Drive</strong>.
+        </li>
+      </ol>
+    </details>
+
+    <div class="backup-config-grid">
+      <label class="backup-field">
+        <span>OAuth Client ID</span>
+        <input
+          #gdriveClientIdInput
+          type="text"
+          placeholder="1234567890-xxxxx.apps.googleusercontent.com"
+          [value]="gdriveBackup.config().clientId"
+          (input)="onGdriveClientIdChange(gdriveClientIdInput.value)"
+        />
+      </label>
+
+      <label class="backup-field">
+        <span>Client Secret (if Desktop OAuth requires it)</span>
+        <input
+          #gdriveSecretInput
+          type="password"
+          placeholder="Optional for Web / PKCE clients"
+          [value]="gdriveBackup.config().clientSecret || ''"
+          (input)="onGdriveClientSecretChange(gdriveSecretInput.value)"
+        />
+      </label>
+
+      <label class="backup-field">
+        <span>Google Drive folder name</span>
+        <input
+          #gdriveFolderInput
+          type="text"
+          [value]="gdriveBackup.config().folderName"
+          (change)="onGdriveFolderNameChange(gdriveFolderInput.value)"
+        />
+      </label>
+    </div>
+
+    <div class="group-actions">
+      @if (!gdriveBackup.isConnected()) {
+        <button
+          (click)="connectGdrive()"
+          [disabled]="gdriveBackup.isBusy() || !gdriveBackup.config().clientId.trim()"
+          color="primary"
+          mat-flat-button
+          type="button"
+        >
+          <mat-icon>cloud_done</mat-icon>
+          {{ gdriveBackup.isBusy() ? 'Connecting...' : 'Connect Google Drive' }}
+        </button>
+      } @else {
+        <button
+          (click)="runGdriveBackupNow()"
+          [disabled]="gdriveBackup.isBusy()"
+          color="primary"
+          mat-flat-button
+          type="button"
+        >
+          <mat-icon>cloud_upload</mat-icon>
+          {{ gdriveBackup.isBusy() ? 'Uploading...' : 'Back Up to Drive Now' }}
+        </button>
+
+        <button
+          (click)="refreshGdriveBackups()"
+          [disabled]="gdriveBackup.isBusy()"
+          mat-stroked-button
+          type="button"
+        >
+          <mat-icon>refresh</mat-icon>
+          Refresh Backups
+        </button>
+
+        <button
+          (click)="disconnectGdrive()"
+          [disabled]="gdriveBackup.isBusy()"
+          mat-button
+          type="button"
+        >
+          <mat-icon>link_off</mat-icon>
+          Disconnect
+        </button>
+      }
+    </div>
+
+    @if (gdriveBackup.isConnected()) {
+      <div class="backup-schedule-row">
+        <label class="backup-field">
+          <span>Auto-backup schedule</span>
+          <select
+            #gdriveScheduleSelect
+            [value]="gdriveBackup.config().autoBackupInterval"
+            (change)="onGdriveIntervalChange(gdriveScheduleSelect.value)"
+          >
+            <option value="off">Off (Manual only)</option>
+            <option value="1h">Every Hour</option>
+            <option value="6h">Every 6 Hours</option>
+            <option value="24h">Daily (24h)</option>
+          </select>
+        </label>
+
+        <label class="backup-field backup-field--narrow">
+          <span>Keep last</span>
+          <input
+            #gdriveKeepInput
+            type="number"
+            min="1"
+            max="100"
+            [value]="gdriveBackup.config().maxBackupsToKeep"
+            (change)="onGdriveKeepChange(gdriveKeepInput.value)"
+          />
+        </label>
+      </div>
+    }
+
+    <div class="backup-status-row">
+      @if (gdriveBackup.config().lastBackupAt) {
+        <span class="backup-muted">
+          Last Drive backup: {{ formatTimestamp(gdriveBackup.config().lastBackupAt) }}
+          @if (gdriveBackup.config().lastBackupFileName; as lastDriveFile) {
+            ({{ lastDriveFile }})
+          }
+        </span>
+      }
+      @if (gdriveBackup.config().lastError; as gdriveErr) {
+        <span class="backup-error">{{ gdriveErr }}</span>
+      }
+    </div>
+
+    @if (gdriveBackup.isConnected()) {
+      @if (gdriveBackup.backups().length > 0) {
+        <div class="backup-list">
+          @for (item of gdriveBackup.backups(); track item.id) {
+            <div class="backup-list-row">
+              <div class="backup-list-meta">
+                <span class="backup-list-name">{{ item.name }}</span>
+                <span class="backup-muted">
+                  {{ formatBytes(item.sizeBytes) }} ·
+                  {{ formatTimestamp(item.createdTime || item.modifiedTime) }}
+                </span>
+              </div>
+              <button
+                (click)="restoreFromGdrive(item.id, item.name)"
+                [disabled]="restoringBackupId() !== null || gdriveBackup.isBusy()"
+                color="primary"
+                mat-stroked-button
+                type="button"
+              >
+                <mat-icon>cloud_download</mat-icon>
+                {{ restoringBackupId() === item.id ? 'Restoring...' : 'Restore' }}
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <span class="backup-muted">No backups found in Google Drive folder yet.</span>
+      }
+    }
+  </div>
+</section>

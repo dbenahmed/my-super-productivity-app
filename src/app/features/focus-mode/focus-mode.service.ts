@@ -80,9 +80,14 @@ export class FocusModeService {
       .subscribe();
   }
 
-  /** Open the rich focus-mode overlay. Used by the header button. */
+  /** Open the rich focus-mode overlay. Used by the header/rail button. */
   openOverlay(): void {
     this._store.dispatch(actions.showFocusOverlay());
+  }
+
+  /** Close the focus-mode overlay cleanly while keeping running session intact. */
+  closeOverlay(): void {
+    this._store.dispatch(actions.hideFocusOverlay());
   }
 
   /**

@@ -200,6 +200,7 @@ export class FileBasedSyncAdapterService {
   private readonly _REV_PRECHECK_PROVIDERS: ReadonlySet<SyncProviderId> = new Set([
     SyncProviderId.Dropbox,
     SyncProviderId.OneDrive,
+    SyncProviderId.GoogleDrive,
   ]);
 
   /** Cache for downloaded sync data within a sync cycle (avoids redundant downloads) */

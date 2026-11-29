@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Task, TaskCopy, TaskPriority, TaskWithSubTasks } from '../tasks/task.model';
 import { TaskService } from '../tasks/task.service';
+import { GlobalConfigService } from '../config/global-config.service';
 import { Project } from '../project/project.model';
 import { Tag } from '../tag/tag.model';
 import { IMPORTANT_TAG, TODAY_TAG, URGENT_TAG } from '../tag/tag.const';
@@ -515,6 +516,7 @@ export const groupMatrixTasks = (
 })
 export class EisenhowerMatrixService {
   private readonly _taskService = inject(TaskService);
+  private readonly _globalConfigService = inject(GlobalConfigService, { optional: true });
 
   private readonly _initial = readPrefs();
 
@@ -530,10 +532,29 @@ export class EisenhowerMatrixService {
   readonly collapsedParentKeys = signal<Set<string>>(
     new Set(this._initial.collapsedParents ?? []),
   );
-  readonly pinnedTaskIds = signal<Set<string>>(new Set(this._initial.pinnedTaskIds));
-  readonly customGroupOrder = signal<Record<string, string[]>>(
+  private readonly _localPinnedTaskIds = signal<Set<string>>(
+    new Set(this._initial.pinnedTaskIds),
+  );
+  private readonly _localCustomGroupOrder = signal<Record<string, string[]>>(
     this._initial.customGroupOrder ?? {},
   );
+
+  readonly pinnedTaskIds = computed<Set<string>>(() => {
+    const synced = this._globalConfigService?.tasks()?.eisenhowerPinnedTaskIds;
+    return synced !== undefined ? new Set(synced) : this._localPinnedTaskIds();
+  });
+
+  readonly customGroupOrder = computed<Record<string, string[]>>(() => {
+    const synced = this._globalConfigService?.tasks()?.eisenhowerCustomGroupOrder;
+    if (synced !== undefined) {
+      const normalized: Record<string, string[]> = {};
+      for (const [k, v] of Object.entries(synced)) {
+        normalized[k] = [...v];
+      }
+      return normalized;
+    }
+    return this._localCustomGroupOrder();
+  });
 
   readonly hasUniformGroupBy = computed(() => {
     const map = this.groupByByQuadrant();
@@ -630,49 +651,77 @@ export class EisenhowerMatrixService {
   ): void {
     const visible = visibleKeys.filter((k) => k !== 'pinned');
     const idx = visible.indexOf(groupKey);
-    const targetIdx = idx + delta;
-    if (idx < 0 || targetIdx < 0 || targetIdx >= visible.length) return;
+    this.reorderGroupOrder(quadrantId, groupBy, visible, idx, idx + delta);
+  }
+
+  reorderGroupOrder(
+    quadrantId: QuadrantId,
+    groupBy: EisenhowerGroupBy,
+    visibleKeys: readonly string[],
+    fromIndex: number,
+    toIndex: number,
+  ): void {
+    const visible = visibleKeys.filter((k) => k !== 'pinned');
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= visible.length ||
+      toIndex >= visible.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
 
     const reorderedVisible = [...visible];
-    [reorderedVisible[idx], reorderedVisible[targetIdx]] = [
-      reorderedVisible[targetIdx],
-      reorderedVisible[idx],
-    ];
+    const [moved] = reorderedVisible.splice(fromIndex, 1);
+    reorderedVisible.splice(toIndex, 0, moved);
 
     const mapKey = `${quadrantId}:${groupBy}`;
     const existing = this.customGroupOrder()[mapKey] ?? [];
     const visibleSet = new Set(reorderedVisible);
     const hiddenRemainder = existing.filter((k) => !visibleSet.has(k));
 
-    this.customGroupOrder.update((curr) => ({
-      ...curr,
+    const nextOrderMap = {
+      ...this.customGroupOrder(),
       [mapKey]: [...reorderedVisible, ...hiddenRemainder],
-    }));
+    };
+    this._localCustomGroupOrder.set(nextOrderMap);
     this._savePrefs();
+    this._globalConfigService?.updateSection(
+      'tasks',
+      { eisenhowerCustomGroupOrder: nextOrderMap },
+      true,
+    );
   }
 
   resetGroupOrder(quadrantId: QuadrantId, groupBy: EisenhowerGroupBy): void {
     const mapKey = `${quadrantId}:${groupBy}`;
     if (!this.customGroupOrder()[mapKey]) return;
-    this.customGroupOrder.update((curr) => {
-      const next = { ...curr };
-      delete next[mapKey];
-      return next;
-    });
+    const nextOrderMap = { ...this.customGroupOrder() };
+    delete nextOrderMap[mapKey];
+    this._localCustomGroupOrder.set(nextOrderMap);
     this._savePrefs();
+    this._globalConfigService?.updateSection(
+      'tasks',
+      { eisenhowerCustomGroupOrder: nextOrderMap },
+      true,
+    );
   }
 
   togglePin(taskId: string): void {
-    this.pinnedTaskIds.update((curr) => {
-      const next = new Set(curr);
-      if (next.has(taskId)) {
-        next.delete(taskId);
-      } else {
-        next.add(taskId);
-      }
-      return next;
-    });
+    const next = new Set(this.pinnedTaskIds());
+    if (next.has(taskId)) {
+      next.delete(taskId);
+    } else {
+      next.add(taskId);
+    }
+    this._localPinnedTaskIds.set(next);
     this._savePrefs();
+    this._globalConfigService?.updateSection(
+      'tasks',
+      { eisenhowerPinnedTaskIds: Array.from(next) },
+      true,
+    );
   }
 
   moveTaskToQuadrant(task: Readonly<TaskCopy>, targetQuadrant: QuadrantId): void {
@@ -708,8 +757,8 @@ export class EisenhowerMatrixService {
     this.showDone.set(prefs.showDone);
     this.collapsedGroupKeys.set(new Set(prefs.collapsedGroups));
     this.collapsedParentKeys.set(new Set(prefs.collapsedParents ?? []));
-    this.pinnedTaskIds.set(new Set(prefs.pinnedTaskIds));
-    this.customGroupOrder.set(prefs.customGroupOrder ?? {});
+    this._localPinnedTaskIds.set(new Set(prefs.pinnedTaskIds));
+    this._localCustomGroupOrder.set(prefs.customGroupOrder ?? {});
   }
 
   private _savePrefs(): void {

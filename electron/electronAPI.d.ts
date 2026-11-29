@@ -58,6 +58,26 @@ export interface ElectronAPI {
     copyExistingData: boolean;
   }): Promise<{ ok: true; targetDir: string }>;
 
+  zipBackupGetFolder(): Promise<{ folderPath: string | null }>;
+
+  zipBackupPickFolder(): Promise<{ folderPath: string | null; canceled: boolean }>;
+
+  zipBackupClearFolder(): Promise<{ folderPath: null }>;
+
+  zipBackupOpenFolder(): Promise<boolean>;
+
+  zipBackupSave(args: {
+    fileName: string;
+    base64Data: string;
+    maxKeep?: number;
+  }): Promise<{ fileName: string; sizeBytes: number; mtimeMs: number }>;
+
+  zipBackupList(): Promise<{ fileName: string; sizeBytes: number; mtimeMs: number }[]>;
+
+  zipBackupLoad(args: {
+    fileName: string;
+  }): Promise<{ fileName: string; base64Data: string }>;
+
   checkBackupAvailable(): Promise<false | LocalBackupMeta>;
 
   /** All automatic backup files, newest first. */

@@ -60,6 +60,7 @@ export {
 // Provider types
 export type { DropboxPrivateCfg } from '@sp/sync-providers/dropbox';
 export type { OneDrivePrivateCfg } from '@sp/sync-providers/onedrive';
+export type { GoogleDrivePrivateCfg } from '@sp/sync-providers/google-drive';
 
 // VectorClock from core
 export { VectorClock } from '../core/util/vector-clock';

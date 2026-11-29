@@ -116,7 +116,11 @@ export class FocusButtonComponent {
   });
 
   enableFocusMode(): void {
-    this.focusModeService.openOverlay();
+    if (this.focusModeService.isOverlayShown()) {
+      this.focusModeService.closeOverlay();
+    } else {
+      this.focusModeService.openOverlay();
+    }
   }
 
   openFocusSessionDialog(): void {

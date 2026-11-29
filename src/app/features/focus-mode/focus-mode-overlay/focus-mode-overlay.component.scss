@@ -7,14 +7,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  // No `-webkit-app-region` here. Since Electron 44 it is inherited and
-  // Chromium emits each box as a region in DOM order, so a no-drag here made
-  // every overlay box after `.electron-drag-bar` cancel it: the window could
-  // not be moved on macOS in focus mode (same as #10170). The overlay replaces
-  // the app shell, so no drag region lies beneath it; buttons/links stay
-  // no-drag via `page.scss`.
-  // Push all content below the system status bar / nav bar on native mobile.
-  // Fixed-position overlays bypass body safe-area padding, so we handle it here.
+  background: var(--tt-bg-main);
   padding-top: var(--safe-area-top);
   padding-bottom: var(--safe-area-bottom);
   --z-focus-mode-drag-bar: 0;
@@ -26,6 +19,15 @@
   --z-focus-mode-drag-over: 31;
   --z-focus-mode-hide-notes: 2;
   --z-focus-mode-countdown: 11;
+}
+
+:host(.focus-mode-workspace) {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  z-index: 1;
 }
 
 .electron-drag-bar {

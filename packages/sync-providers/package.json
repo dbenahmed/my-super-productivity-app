@@ -54,6 +54,16 @@
         "default": "./dist/onedrive.js"
       }
     },
+    "./google-drive": {
+      "import": {
+        "types": "./dist/google-drive.d.mts",
+        "default": "./dist/google-drive.mjs"
+      },
+      "require": {
+        "types": "./dist/google-drive.d.ts",
+        "default": "./dist/google-drive.js"
+      }
+    },
     "./http": {
       "import": {
         "types": "./dist/http.d.mts",

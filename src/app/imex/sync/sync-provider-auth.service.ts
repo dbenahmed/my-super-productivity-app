@@ -8,14 +8,16 @@ import { SyncLog } from '../../core/log';
 import { T } from '../../t.const';
 import { getErrorTxt } from '../../util/get-error-text';
 import { escapeHtml } from '../../util/escape-html';
+import { filter } from 'rxjs/operators';
+import { IS_ELECTRON } from '../../app.constants';
+import { IS_ANDROID_WEB_VIEW } from '../../util/is-android-web-view';
+import { validateOAuthState } from './oauth-state.util';
+import { OAuthCallbackHandlerService } from './oauth-callback-handler.service';
+import { openAndroidLoopbackOAuth } from './loopback-oauth.plugin';
 import { DialogGetAndEnterAuthCodeComponent } from './dialog-get-and-enter-auth-code/dialog-get-and-enter-auth-code.component';
 
-/**
- * OAuth-style provider setup (Dropbox, OneDrive): opens the auth-code dialog,
- * exchanges the code and saves the tokens next to the existing config.
- * SyncWrapperService keeps `configuredAuthForSyncProviderIfNecessary` as the
- * entry point and passes in the re-sync to run afterwards.
- */
+const LOOPBACK_OAUTH_TIMEOUT_MS = 3 * 60 * 1000;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -23,6 +25,12 @@ export class SyncProviderAuthService {
   private _providerManager = inject(SyncProviderManager);
   private _matDialog = inject(MatDialog);
   private _snackService = inject(SnackService);
+  private _oauthCallbackHandler = inject(OAuthCallbackHandlerService);
+  private _loopbackListenerRegistered = false;
+  private readonly _pendingLoopback = new Map<
+    string,
+    { resolve: (code: string) => void; reject: (err: Error) => void }
+  >();
 
   async configureIfNecessary(
     providerId: SyncProviderId,
@@ -48,16 +56,28 @@ export class SyncProviderAuthService {
       const { authUrl, codeVerifier, verifyCodeChallenge } =
         await provider.getAuthHelper();
       if (authUrl && codeVerifier && verifyCodeChallenge) {
-        const authCode = await this._matDialog
-          .open(DialogGetAndEnterAuthCodeComponent, {
-            restoreFocus: true,
-            data: {
-              providerName: provider.id,
-              url: authUrl,
-            },
-          })
-          .afterClosed()
-          .toPromise();
+        let authCode: string | undefined;
+        if (
+          providerId === SyncProviderId.GoogleDrive &&
+          IS_ELECTRON &&
+          typeof window.ea?.pluginOAuthStart === 'function' &&
+          typeof window.ea?.onPluginOAuthCb === 'function'
+        ) {
+          authCode = await this._authorizeViaElectronLoopback(authUrl);
+        } else if (providerId === SyncProviderId.GoogleDrive && IS_ANDROID_WEB_VIEW) {
+          authCode = await this._authorizeViaAndroidLoopback(authUrl);
+        } else {
+          authCode = await this._matDialog
+            .open(DialogGetAndEnterAuthCodeComponent, {
+              restoreFocus: true,
+              data: {
+                providerName: provider.id,
+                url: authUrl,
+              },
+            })
+            .afterClosed()
+            .toPromise();
+        }
         if (authCode) {
           const r = await verifyCodeChallenge(authCode);
           // Preserve existing config (especially encryptKey) when updating auth
@@ -122,5 +142,74 @@ export class SyncProviderAuthService {
       return { wasConfigured: false };
     }
     return { wasConfigured: false };
+  }
+
+  private async _authorizeViaElectronLoopback(authUrl: string): Promise<string> {
+    if (!this._loopbackListenerRegistered) {
+      this._loopbackListenerRegistered = true;
+      window.ea.onPluginOAuthCb((data) => {
+        if (!data.state) {
+          return;
+        }
+        const pending = this._pendingLoopback.get(data.state);
+        if (!pending) {
+          return;
+        }
+        this._pendingLoopback.delete(data.state);
+        if (!validateOAuthState('googledrive', data.state)) {
+          pending.reject(new Error('Google Drive OAuth state validation failed'));
+          return;
+        }
+        if (data.error) {
+          pending.reject(new Error(`Google OAuth error: ${data.error}`));
+        } else if (data.code) {
+          pending.resolve(data.code);
+        } else {
+          pending.reject(new Error('Missing authorization code in Google callback'));
+        }
+      });
+    }
+
+    const expectedState = new URL(authUrl).searchParams.get('state') || '';
+    if (!expectedState) {
+      throw new Error('Missing OAuth state parameter');
+    }
+
+    return new Promise<string>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this._pendingLoopback.delete(expectedState);
+        reject(new Error('Google sign-in timed out. Please try again.'));
+      }, LOOPBACK_OAUTH_TIMEOUT_MS);
+
+      this._pendingLoopback.set(expectedState, {
+        resolve: (code) => {
+          window.clearTimeout(timer);
+          resolve(code);
+        },
+        reject: (err) => {
+          window.clearTimeout(timer);
+          reject(err);
+        },
+      });
+
+      window.ea.pluginOAuthStart(authUrl);
+    });
+  }
+
+  private async _authorizeViaAndroidLoopback(authUrl: string): Promise<string> {
+    const expectedState = new URL(authUrl).searchParams.get('state') || '';
+    if (!expectedState) {
+      throw new Error('Missing OAuth state parameter');
+    }
+
+    return openAndroidLoopbackOAuth({
+      authUrl,
+      expectedState,
+      timeoutMs: LOOPBACK_OAUTH_TIMEOUT_MS,
+      validateState: (state) => validateOAuthState('googledrive', state),
+      fallbackCallback$: this._oauthCallbackHandler.authCodeReceived$.pipe(
+        filter((data) => data.provider === 'googledrive'),
+      ),
+    });
   }
 }

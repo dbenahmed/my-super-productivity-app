@@ -38,11 +38,13 @@ const _createProviders = async (): Promise<SyncProviderBase<SyncProviderId>[]> =
     { createWebdavProvider },
     { createSuperSyncProvider },
     { createNextcloudProvider },
+    { createGoogleDriveProvider },
   ] = await Promise.all([
     import('./file-based/dropbox/dropbox'),
     import('./file-based/webdav/webdav'),
     import('./super-sync/super-sync'),
     import('./file-based/webdav/nextcloud'),
+    import('./file-based/google-drive/google-drive'),
   ]);
 
   const extraPath = environment.production ? undefined : `/DEV`;
@@ -52,6 +54,7 @@ const _createProviders = async (): Promise<SyncProviderBase<SyncProviderId>[]> =
       appKey: DROPBOX_APP_KEY,
       basePath: environment.production ? `/` : `/DEV/`,
     }) as SyncProviderBase<SyncProviderId>,
+    createGoogleDriveProvider() as SyncProviderBase<SyncProviderId>,
     createWebdavProvider(extraPath) as SyncProviderBase<SyncProviderId>,
     createSuperSyncProvider() as SyncProviderBase<SyncProviderId>,
     createNextcloudProvider(extraPath) as SyncProviderBase<SyncProviderId>,

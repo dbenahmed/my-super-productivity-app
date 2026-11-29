@@ -103,10 +103,7 @@
     </div>
   </header>
 
-  <div
-    class="tt-matrix-grid"
-    cdkDropListGroup
-  >
+  <div class="tt-matrix-grid">
     @for (q of quadrants(); track q.meta.id) {
       <section
         class="tt-quadrant"
@@ -215,192 +212,240 @@
 
         <div
           class="tt-quadrant__body"
+          [id]="'matrix-tasks-' + q.meta.id"
           cdkDropList
           [cdkDropListData]="q.meta.id"
+          [cdkDropListConnectedTo]="allTaskDropListIds()"
+          [cdkDropListEnterPredicate]="isTaskDrag"
           (cdkDropListDropped)="onDrop(q.meta.id, $event)"
         >
           @if (q.tasks.length === 0) {
             <div class="tt-quadrant__empty">No tasks — drop here or click + to add</div>
           } @else {
-            @for (group of q.groups; track group.key) {
-              @let isPinnedSection = group.key === 'pinned';
-              @let showGroupHeader = q.groupBy !== 'none' || isPinnedSection;
-              @let isCollapsed =
-                showGroupHeader && matrixService.isGroupCollapsed(q.meta.id, group.key);
-
-              @if (showGroupHeader) {
-                @let reorderIdx = q.reorderableGroupKeys.indexOf(group.key);
-                @let canReorder =
-                  q.groupBy !== 'none' &&
-                  !isPinnedSection &&
-                  q.reorderableGroupKeys.length > 1 &&
-                  reorderIdx >= 0;
-
-                <div
-                  class="tt-group-header"
-                  [class.is-pinned-header]="isPinnedSection"
-                >
+            @if (q.pinnedGroup; as pinnedGroup) {
+              @let isPinnedCollapsed =
+                matrixService.isGroupCollapsed(q.meta.id, pinnedGroup.key);
+              <div class="tt-group-block">
+                <div class="tt-group-header is-pinned-header">
                   <button
                     type="button"
                     class="tt-group-header__toggle"
-                    (click)="matrixService.toggleGroupCollapsed(q.meta.id, group.key)"
-                    [attr.aria-expanded]="!isCollapsed"
+                    (click)="
+                      matrixService.toggleGroupCollapsed(q.meta.id, pinnedGroup.key)
+                    "
+                    [attr.aria-expanded]="!isPinnedCollapsed"
                     [attr.data-testid]="
-                      'quadrant-' + q.meta.id + '-group-header-' + group.key
+                      'quadrant-' + q.meta.id + '-group-header-' + pinnedGroup.key
                     "
                   >
                     <mat-icon class="tt-group-header__chevron">{{
-                      isCollapsed ? 'chevron_right' : 'expand_more'
+                      isPinnedCollapsed ? 'chevron_right' : 'expand_more'
                     }}</mat-icon>
-                    @if (isPinnedSection) {
-                      <mat-icon class="tt-group-header__pin">push_pin</mat-icon>
-                    } @else if (group.color) {
-                      <span
-                        class="tt-group-header__dot"
-                        [style.background]="group.color"
-                        aria-hidden="true"
-                      ></span>
-                    }
-                    <span class="tt-group-header__label">{{ group.label }}</span>
+                    <mat-icon class="tt-group-header__pin">push_pin</mat-icon>
+                    <span class="tt-group-header__label">{{ pinnedGroup.label }}</span>
                     <span class="tt-group-header__meta tabular-nums">
-                      {{ group.tasks.length }}
-                      @if (group.totalEstimateMs > 0) {
-                        <span>· {{ group.totalEstimateMs | msToString }}</span>
+                      {{ pinnedGroup.tasks.length }}
+                      @if (pinnedGroup.totalEstimateMs > 0) {
+                        <span>· {{ pinnedGroup.totalEstimateMs | msToString }}</span>
                       }
                     </span>
                   </button>
+                </div>
 
-                  @if (canReorder) {
-                    <div class="tt-group-header__reorder">
+                @if (!isPinnedCollapsed) {
+                  <div class="tt-group-tasks">
+                    <ng-container
+                      *ngTemplateOutlet="
+                        groupEntries;
+                        context: { entries: pinnedGroup.entries ?? [], q: q }
+                      "
+                    />
+                  </div>
+                }
+              </div>
+            }
+
+            <div
+              class="tt-groups-list"
+              cdkDropList
+              [cdkDropListData]="q.reorderableGroupKeys"
+              [cdkDropListConnectedTo]="[]"
+              [cdkDropListEnterPredicate]="isGroupDrag"
+              [cdkDropListDisabled]="
+                q.groupBy === 'none' || q.reorderableGroupKeys.length <= 1
+              "
+              (cdkDropListDropped)="
+                onGroupDrop(q.meta.id, q.groupBy, q.reorderableGroupKeys, $event)
+              "
+            >
+              @for (group of q.regularGroups; track group.key; let groupIdx = $index) {
+                @let canReorder =
+                  q.groupBy !== 'none' && q.reorderableGroupKeys.length > 1;
+                @let isCollapsed =
+                  q.groupBy !== 'none' &&
+                  matrixService.isGroupCollapsed(q.meta.id, group.key);
+
+                <div
+                  class="tt-group-block"
+                  cdkDrag
+                  [cdkDragData]="{ isMatrixGroup: true, groupKey: group.key }"
+                  [cdkDragDisabled]="!canReorder"
+                  [cdkDragStartDelay]="dragDelayForTouch()"
+                  cdkDragLockAxis="y"
+                >
+                  @if (q.groupBy !== 'none') {
+                    <div
+                      class="tt-group-header"
+                      [class.is-reorderable]="canReorder"
+                      cdkDragHandle
+                      [matTooltip]="canReorder ? 'Drag to reorder group' : ''"
+                    >
+                      @if (canReorder) {
+                        <mat-icon
+                          class="tt-group-header__drag-grip"
+                          aria-hidden="true"
+                          >drag_indicator</mat-icon
+                        >
+                      }
                       <button
                         type="button"
-                        class="tt-group-header__move-btn"
-                        [disabled]="reorderIdx === 0"
-                        (click)="
-                          moveGroup(
-                            q.meta.id,
-                            q.groupBy,
-                            q.reorderableGroupKeys,
-                            group.key,
-                            -1,
-                            $event
-                          )
+                        class="tt-group-header__toggle"
+                        (click)="matrixService.toggleGroupCollapsed(q.meta.id, group.key)"
+                        [attr.aria-expanded]="!isCollapsed"
+                        [attr.data-testid]="
+                          'quadrant-' + q.meta.id + '-group-header-' + group.key
                         "
-                        matTooltip="Move group up"
-                        aria-label="Move group up"
                       >
-                        <mat-icon>arrow_upward</mat-icon>
+                        <mat-icon class="tt-group-header__chevron">{{
+                          isCollapsed ? 'chevron_right' : 'expand_more'
+                        }}</mat-icon>
+                        @if (group.color) {
+                          <span
+                            class="tt-group-header__dot"
+                            [style.background]="group.color"
+                            aria-hidden="true"
+                          ></span>
+                        }
+                        <span class="tt-group-header__label">{{ group.label }}</span>
+                        <span class="tt-group-header__meta tabular-nums">
+                          {{ group.tasks.length }}
+                          @if (group.totalEstimateMs > 0) {
+                            <span>· {{ group.totalEstimateMs | msToString }}</span>
+                          }
+                        </span>
                       </button>
-                      <button
-                        type="button"
-                        class="tt-group-header__move-btn"
-                        [disabled]="reorderIdx === q.reorderableGroupKeys.length - 1"
-                        (click)="
-                          moveGroup(
-                            q.meta.id,
-                            q.groupBy,
-                            q.reorderableGroupKeys,
-                            group.key,
-                            1,
-                            $event
-                          )
+                    </div>
+                  }
+
+                  @if (!isCollapsed) {
+                    <div
+                      class="tt-group-tasks"
+                      [id]="'matrix-group-tasks-' + q.meta.id + '-' + groupIdx"
+                      cdkDropList
+                      [cdkDropListData]="q.meta.id"
+                      [cdkDropListConnectedTo]="allTaskDropListIds()"
+                      [cdkDropListEnterPredicate]="isTaskDrag"
+                      (cdkDropListDropped)="onDrop(q.meta.id, $event)"
+                    >
+                      <ng-container
+                        *ngTemplateOutlet="
+                          groupEntries;
+                          context: { entries: group.entries ?? [], q: q }
                         "
-                        matTooltip="Move group down"
-                        aria-label="Move group down"
-                      >
-                        <mat-icon>arrow_downward</mat-icon>
-                      </button>
+                      />
                     </div>
                   }
                 </div>
               }
-
-              @if (!isCollapsed) {
-                @for (entry of group.entries ?? []; track entry.task.id) {
-                  @let task = entry.task;
-                  @let hasVisibleSubs = entry.visibleSubTasks.length > 0;
-                  @let isParentCollapsed =
-                    hasVisibleSubs && matrixService.isParentCollapsed(q.meta.id, task.id);
-
-                  <div
-                    class="tt-matrix-card"
-                    [class.is-done]="task.isDone"
-                    [class.is-selected]="selectedTaskId() === task.id"
-                    [class.is-current]="currentTaskId() === task.id"
-                    [class.is-pinned]="
-                      !entry.isContextParent && matrixService.isPinned(task.id)
-                    "
-                    [class.is-context-parent]="entry.isContextParent"
-                    [class.has-subtasks]="hasVisibleSubs"
-                    [attr.data-priority]="priorityLevel(task)"
-                    cdkDrag
-                    [cdkDragData]="task"
-                    [cdkDragDisabled]="entry.isContextParent"
-                    [cdkDragStartDelay]="dragDelayForTouch()"
-                    (click)="selectTask(task, $event)"
-                    [attr.data-testid]="'matrix-task-' + task.id"
-                  >
-                    <ng-container
-                      *ngTemplateOutlet="
-                        cardInner;
-                        context: {
-                          task: task,
-                          groupBy: q.groupBy,
-                          hasVisibleSubs: hasVisibleSubs,
-                          isParentCollapsed: isParentCollapsed,
-                          isContextParent: entry.isContextParent,
-                          parentTitle: entry.parentTitle ?? null,
-                          isSubtask: false,
-                          quadrantId: q.meta.id,
-                        }
-                      "
-                    />
-                  </div>
-
-                  @if (hasVisibleSubs && !isParentCollapsed) {
-                    <div class="tt-matrix-subtasks">
-                      @for (sub of entry.visibleSubTasks; track sub.id) {
-                        <div
-                          class="tt-matrix-card is-subtask"
-                          [class.is-done]="sub.isDone"
-                          [class.is-selected]="selectedTaskId() === sub.id"
-                          [class.is-current]="currentTaskId() === sub.id"
-                          [class.is-pinned]="matrixService.isPinned(sub.id)"
-                          [attr.data-priority]="priorityLevel(sub)"
-                          cdkDrag
-                          [cdkDragData]="sub"
-                          [cdkDragStartDelay]="dragDelayForTouch()"
-                          (click)="selectTask(sub, $event)"
-                          [attr.data-testid]="'matrix-task-' + sub.id"
-                        >
-                          <ng-container
-                            *ngTemplateOutlet="
-                              cardInner;
-                              context: {
-                                task: sub,
-                                groupBy: q.groupBy,
-                                hasVisibleSubs: false,
-                                isParentCollapsed: false,
-                                isContextParent: false,
-                                parentTitle: null,
-                                isSubtask: true,
-                                quadrantId: q.meta.id,
-                              }
-                            "
-                          />
-                        </div>
-                      }
-                    </div>
-                  }
-                }
-              }
-            }
+            </div>
           }
         </div>
       </section>
     }
   </div>
 </div>
+
+<ng-template
+  #groupEntries
+  let-entries="entries"
+  let-q="q"
+>
+  @for (entry of entries; track entry.task.id) {
+    @let task = entry.task;
+    @let hasVisibleSubs = entry.visibleSubTasks.length > 0;
+    @let isParentCollapsed =
+      hasVisibleSubs && matrixService.isParentCollapsed(q.meta.id, task.id);
+
+    <div
+      class="tt-matrix-card"
+      [class.is-done]="task.isDone"
+      [class.is-selected]="selectedTaskId() === task.id"
+      [class.is-current]="currentTaskId() === task.id"
+      [class.is-pinned]="!entry.isContextParent && matrixService.isPinned(task.id)"
+      [class.is-context-parent]="entry.isContextParent"
+      [class.has-subtasks]="hasVisibleSubs"
+      [attr.data-priority]="priorityLevel(task)"
+      cdkDrag
+      [cdkDragData]="task"
+      [cdkDragDisabled]="entry.isContextParent"
+      [cdkDragStartDelay]="dragDelayForTouch()"
+      (click)="selectTask(task, $event)"
+      [attr.data-testid]="'matrix-task-' + task.id"
+    >
+      <ng-container
+        *ngTemplateOutlet="
+          cardInner;
+          context: {
+            task: task,
+            groupBy: q.groupBy,
+            hasVisibleSubs: hasVisibleSubs,
+            isParentCollapsed: isParentCollapsed,
+            isContextParent: entry.isContextParent,
+            parentTitle: entry.parentTitle ?? null,
+            isSubtask: false,
+            quadrantId: q.meta.id,
+          }
+        "
+      />
+    </div>
+
+    @if (hasVisibleSubs && !isParentCollapsed) {
+      <div class="tt-matrix-subtasks">
+        @for (sub of entry.visibleSubTasks; track sub.id) {
+          <div
+            class="tt-matrix-card is-subtask"
+            [class.is-done]="sub.isDone"
+            [class.is-selected]="selectedTaskId() === sub.id"
+            [class.is-current]="currentTaskId() === sub.id"
+            [class.is-pinned]="matrixService.isPinned(sub.id)"
+            [attr.data-priority]="priorityLevel(sub)"
+            cdkDrag
+            [cdkDragData]="sub"
+            [cdkDragStartDelay]="dragDelayForTouch()"
+            (click)="selectTask(sub, $event)"
+            [attr.data-testid]="'matrix-task-' + sub.id"
+          >
+            <ng-container
+              *ngTemplateOutlet="
+                cardInner;
+                context: {
+                  task: sub,
+                  groupBy: q.groupBy,
+                  hasVisibleSubs: false,
+                  isParentCollapsed: false,
+                  isContextParent: false,
+                  parentTitle: null,
+                  isSubtask: true,
+                  quadrantId: q.meta.id,
+                }
+              "
+            />
+          </div>
+        }
+      </div>
+    }
+  }
+</ng-template>
 
 <ng-template
   #cardInner

@@ -94,6 +94,10 @@ export type TasksConfig = Readonly<{
    * older data lacks it; readers fall back to `'chevrons'` for missing/unknown.
    */
   priorityIconPreset?: string;
+  /** Synced Eisenhower Matrix pinned task IDs (optional for older snapshots). */
+  eisenhowerPinnedTaskIds?: readonly string[];
+  /** Synced Eisenhower Matrix custom group orders keyed by `<quadrant>:<groupBy>`. */
+  eisenhowerCustomGroupOrder?: Readonly<Record<string, readonly string[]>>;
 }>;
 
 export type ShortSyntaxConfig = Readonly<{
@@ -204,6 +208,12 @@ export interface OneDriveConfig {
   syncFolderPath?: string | null;
 }
 
+export interface GoogleDriveConfig {
+  clientId?: string | null;
+  clientSecret?: string | null;
+  syncFolderPath?: string | null;
+}
+
 export interface LocalFileSyncConfig {
   // TODO remove and migrate
   syncFilePath?: string | null;
@@ -279,6 +289,8 @@ export type SyncConfig = Readonly<{
   nextcloud?: NextcloudConfig;
   /* NOTE: view model for form only*/
   oneDrive?: OneDriveConfig;
+  /* NOTE: view model for form only*/
+  googleDrive?: GoogleDriveConfig;
 }>;
 
 export type ScheduleConfig = Readonly<{

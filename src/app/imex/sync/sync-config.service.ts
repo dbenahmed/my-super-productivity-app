@@ -32,6 +32,7 @@ const PROP_MAP_TO_FORM: Record<SyncProviderId, keyof SyncConfig | null> = {
   [SyncProviderId.SuperSync]: 'superSync',
   [SyncProviderId.Nextcloud]: 'nextcloud',
   [SyncProviderId.OneDrive]: 'oneDrive',
+  [SyncProviderId.GoogleDrive]: 'googleDrive',
   [SyncProviderId.Dropbox]: null,
 };
 
@@ -43,6 +44,7 @@ const SENSITIVE_FIELDS = [
   'encryptKey',
   'accessToken',
   'refreshToken',
+  'clientSecret',
   'loginName',
   'userName',
   // User-typed presence device name: log history is exportable (rule 9).
@@ -119,6 +121,15 @@ const PROVIDER_FIELD_DEFAULTS: Record<
     clientId: '',
     tenantId: 'common',
     syncFolderPath: 'Super Productivity',
+    accessToken: '',
+    refreshToken: '',
+    tokenExpiresAt: 0,
+    encryptKey: '',
+  },
+  [SyncProviderId.GoogleDrive]: {
+    clientId: '',
+    clientSecret: '',
+    syncFolderPath: 'Super Productivity Sync',
     accessToken: '',
     refreshToken: '',
     tokenExpiresAt: 0,

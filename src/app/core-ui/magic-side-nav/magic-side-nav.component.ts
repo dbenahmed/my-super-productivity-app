@@ -19,7 +19,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { NavigationStart, Router, RouterModule } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterModule } from '@angular/router';
 import { NavItemComponent } from './nav-item/nav-item.component';
 import { NavListTreeComponent } from './nav-list/nav-list-tree.component';
 import { NavViewGroupComponent } from './nav-view-group/nav-view-group.component';
@@ -29,13 +29,15 @@ import { MagicNavConfigService } from './magic-nav-config.service';
 import { lsSetItem, readBoolLS, readNumberLSBounded } from '../../util/ls-util';
 import { getPointerPosition } from '../../util/get-pointer-position';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatDivider } from '@angular/material/divider';
 import { NavMatMenuComponent } from './nav-mat-menu/nav-mat-menu.component';
 import { TaskService } from '../../features/tasks/task.service';
 import { LayoutService } from '../layout/layout.service';
-import { UiTaskSelectionService } from '../layout/ui-task-selection.service';
 import { magicSideNavAnimations } from './magic-side-nav.animations';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, take } from 'rxjs/operators';
+import { filter, map, startWith, take } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { ScheduleExternalDragService } from '../../features/schedule/schedule-week/schedule-external-drag.service';
 import { Log } from '../../core/log';
@@ -49,10 +51,12 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { EdgeSwipeOpenDetector } from './edge-swipe-open';
+import { FocusButtonComponent } from '../main-header/focus-button/focus-button.component';
+import { NAV_SECTION_ICON } from './nav-section-icons.const';
+import { FocusModeService } from '../../features/focus-mode/focus-mode.service';
 
-// 56px = 24px icon + 16px (var(--s2)) padding on each side, so the left-aligned
-// nav icons sit centered in the collapsed rail.
-const COLLAPSED_WIDTH = 56;
+const RAIL_WIDTH = 48;
+const COLLAPSED_WIDTH = 0;
 const MOBILE_NAV_WIDTH = 300;
 const FOCUS_DELAY_MS = 10;
 const INITIAL_ENTER_ANIMATION_DURATION_MS = 425;
@@ -82,10 +86,14 @@ const elementUnderTooltips = (point: { x: number; y: number }): Element | null =
     NavListTreeComponent,
     NavViewGroupComponent,
     MatMenuModule,
+    MatIcon,
+    MatTooltip,
+    MatDivider,
     NavMatMenuComponent,
     SwipeDirective,
     CdkTrapFocus,
     TranslatePipe,
+    FocusButtonComponent,
   ],
   templateUrl: './magic-side-nav.component.html',
   styleUrl: './magic-side-nav.component.scss',
@@ -106,12 +114,12 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _sideNavConfigService = inject(MagicNavConfigService);
   private readonly _taskService = inject(TaskService);
   private readonly _layoutService = inject(LayoutService);
-  private readonly _uiTaskSelectionService = inject(UiTaskSelectionService);
   private readonly _dataInitStateService = inject(DataInitStateService);
   private readonly _router = inject(Router);
   private _dragDropRegistry = inject(DragDropRegistry);
   private _multiDrag = inject(TaskMultiDragService);
   private _externalDragService = inject(ScheduleExternalDragService);
+  private readonly _focusModeService = inject(FocusModeService);
   private _pointerUpSubscription: Subscription | null = null;
   private _removeEdgeSwipeListeners: (() => void) | null = null;
 
@@ -126,8 +134,34 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   );
   readonly WorkContextType = WorkContextType;
   readonly T = T;
+  readonly NAV_SECTION_ICON = NAV_SECTION_ICON;
+  readonly isSchedulerEnabled = this._sideNavConfigService.isSchedulerEnabled;
+  readonly isSearchEnabled = this._sideNavConfigService.isSearchEnabled;
+  readonly isFocusModeEnabled = this._sideNavConfigService.isFocusModeEnabled;
+  readonly moreActionsItems = this._sideNavConfigService.moreActionsItems;
   readonly isMobile = this._layoutService.isXs;
   private readonly _initialState = this._getInitialState();
+  readonly currentUrl = toSignal(
+    this._router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this._router.url),
+    ),
+    { initialValue: this._router.url },
+  );
+  readonly isFocusOverlayShown = this._focusModeService.isOverlayShown;
+  readonly activeRailTab = computed<
+    'tasks' | 'eisenhower' | 'schedule' | 'focus' | 'search' | 'config'
+  >(() => {
+    if (this.isFocusOverlayShown()) return 'focus';
+    const url = this.currentUrl() || '';
+    if (url.startsWith('/eisenhower')) return 'eisenhower';
+    if (url.startsWith('/schedule')) return 'schedule';
+    if (url.startsWith('/search')) return 'search';
+    if (url.startsWith('/config')) return 'config';
+    return 'tasks';
+  });
+  readonly lastTasksUrl = signal<string>('/tag/TODAY/tasks');
 
   activeWorkContextId = input<string | null>(null);
 
@@ -168,17 +202,23 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   startWidth = signal(0);
 
   // Computed values
+  readonly showSecondaryDrawer = computed(
+    () => !this.isMobile() && this.activeRailTab() === 'tasks' && this.isFullMode(),
+  );
+
   sidenavWidth = computed(() => {
     if (this.isMobile()) return MOBILE_NAV_WIDTH;
-    if (!this.isFullMode()) return COLLAPSED_WIDTH;
+    if (!this.showSecondaryDrawer()) return COLLAPSED_WIDTH;
     return this.currentWidth();
   });
 
   // Host width as computed signal: don't reserve space on mobile overlay
-  readonly hostWidthSignal = computed(() => (this.isMobile() ? 0 : this.sidenavWidth()));
+  readonly hostWidthSignal = computed(() =>
+    this.isMobile() ? 0 : RAIL_WIDTH + this.sidenavWidth(),
+  );
 
   // Commonly used derived state for template readability
-  readonly showText = computed(() => this.isFullMode() || this.isMobile());
+  readonly showText = computed(() => this.showSecondaryDrawer() || this.isMobile());
 
   // Keep stable references for event listeners to ensure proper cleanup
   private readonly _onDrag: (event: MouseEvent) => void = (event: MouseEvent) =>
@@ -186,6 +226,13 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _onDragEnd: () => void = () => this._handleDragEnd();
 
   constructor() {
+    effect(() => {
+      const url = this.currentUrl() || '';
+      if (this.activeRailTab() === 'tasks' && url && !url.startsWith('/plugins')) {
+        untracked(() => this.lastTasksUrl.set(url));
+      }
+    });
+
     let wasMobile = this.isMobile();
     effect(() => {
       const isMobile = this.isMobile();
@@ -193,19 +240,6 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
         untracked(() => this.showMobileMenuOverlay.set(false));
       }
       wasMobile = isMobile;
-    });
-
-    let wasNarrow = this._uiTaskSelectionService.isNarrowLayout();
-    effect(() => {
-      const isNarrow = this._uiTaskSelectionService.isNarrowLayout();
-      if (!wasNarrow && isNarrow && !this.isMobile()) {
-        untracked(() => {
-          if (this.isFullMode()) {
-            this.isFullMode.set(false);
-          }
-        });
-      }
-      wasNarrow = isNarrow;
     });
 
     // Emit mobile visible changes to parent while in mobile mode
@@ -487,6 +521,46 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
     this.isFullMode.set(newFullMode);
   }
 
+  onTasksRailClick(): void {
+    if (this.isFocusOverlayShown()) {
+      this._focusModeService.closeOverlay();
+      this._enableWidthAnimation();
+      this.isFullMode.set(true);
+      void this._router.navigateByUrl(this.lastTasksUrl());
+      return;
+    }
+    if (this.activeRailTab() !== 'tasks') {
+      this._enableWidthAnimation();
+      this.isFullMode.set(true);
+      void this._router.navigateByUrl(this.lastTasksUrl());
+    } else {
+      this.toggleSideNavMode();
+    }
+  }
+
+  navigateFromRail(url: string, ev?: Event): void {
+    ev?.preventDefault();
+    if (this.isFocusOverlayShown()) {
+      this._focusModeService.closeOverlay();
+    }
+    void this._router.navigateByUrl(url);
+    if (this.isMobile()) {
+      this.showMobileMenuOverlay.set(false);
+    }
+  }
+
+  onMoreActionClick(item: NavItem): void {
+    if (item.type === 'route') {
+      this.navigateFromRail(item.route);
+      return;
+    }
+    this._sideNavConfigService.onNavItemClick(item);
+  }
+
+  onMobileQuickNavigate(route: string): void {
+    this.navigateFromRail(route);
+  }
+
   isGroupExpanded(item: NavItem): boolean {
     // Use the service as the source of truth for all expansion state
     if (item.id === 'projects') {
@@ -519,12 +593,12 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
 
   // Resize functionality
   onResizeStart(event: MouseEvent): void {
-    if (!this.config().resizable || this.isMobile()) return;
+    if (!this.config().resizable || !this.showSecondaryDrawer()) return;
 
     this.isResizing.set(true);
     this._layoutService.isPanelResizing.set(true);
     this.startX.set(event.clientX);
-    this.startWidth.set(this.isFullMode() ? this.currentWidth() : COLLAPSED_WIDTH);
+    this.startWidth.set(this.currentWidth());
 
     document.addEventListener('mousemove', this._onDrag);
     document.addEventListener('mouseup', this._onDragEnd);

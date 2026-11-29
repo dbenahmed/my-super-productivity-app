@@ -8,12 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import {
-  CdkDrag,
-  CdkDragDrop,
-  CdkDropList,
-  CdkDropListGroup,
-} from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -64,7 +59,8 @@ interface QuadrantViewModel {
   meta: QuadrantMeta;
   groupBy: EisenhowerGroupBy;
   tasks: TaskWithSubTasks[];
-  groups: EisenhowerTaskGroup[];
+  pinnedGroup: EisenhowerTaskGroup | null;
+  regularGroups: EisenhowerTaskGroup[];
   reorderableGroupKeys: string[];
   totalEstimateMs: number;
 }
@@ -103,9 +99,9 @@ const DATE_FILTER_OPTIONS: readonly { value: EisenhowerDateFilter; label: string
   imports: [
     NgTemplateOutlet,
     FormsModule,
-    CdkDropListGroup,
     CdkDropList,
     CdkDrag,
+    CdkDragHandle,
     MatIcon,
     MatMenu,
     MatMenuItem,
@@ -283,23 +279,20 @@ export class EisenhowerMatrixComponent {
               customGroupOrder: customOrderMap[`${meta.id}:${groupBy}`],
             })
           : [];
-      const groups: EisenhowerTaskGroup[] =
+      const pinnedGroup: EisenhowerTaskGroup | null =
         sortedPinned.length > 0
-          ? [
-              {
-                key: 'pinned',
-                label: 'Pinned',
-                color: null,
-                tasks: sortedPinned.map((e) => e.task),
-                entries: sortedPinned,
-                totalEstimateMs: sortedPinned.reduce(
-                  (sum, e) => sum + sumEntryEstimateMs(e),
-                  0,
-                ),
-              },
-              ...baseGroups,
-            ]
-          : baseGroups;
+          ? {
+              key: 'pinned',
+              label: 'Pinned',
+              color: null,
+              tasks: sortedPinned.map((e) => e.task),
+              entries: sortedPinned,
+              totalEstimateMs: sortedPinned.reduce(
+                (sum, e) => sum + sumEntryEstimateMs(e),
+                0,
+              ),
+            }
+          : null;
       const allEntries = [...sortedPinned, ...sortedUnpinned];
       const totalEstimateMs = allEntries.reduce(
         (sum, e) => sum + sumEntryEstimateMs(e),
@@ -309,12 +302,30 @@ export class EisenhowerMatrixComponent {
         meta,
         groupBy,
         tasks: allEntries.map((e) => e.task),
-        groups,
+        pinnedGroup,
+        regularGroups: baseGroups,
         reorderableGroupKeys: groupBy === 'none' ? [] : baseGroups.map((g) => g.key),
         totalEstimateMs,
       };
     });
   });
+
+  readonly allTaskDropListIds = computed<string[]>(() => {
+    const ids: string[] = [];
+    for (const q of this.quadrants()) {
+      ids.push(`matrix-tasks-${q.meta.id}`);
+      for (let i = 0; i < q.regularGroups.length; i++) {
+        ids.push(`matrix-group-tasks-${q.meta.id}-${i}`);
+      }
+    }
+    return ids;
+  });
+
+  readonly isTaskDrag = (drag: CdkDrag): boolean =>
+    !(drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup;
+
+  readonly isGroupDrag = (drag: CdkDrag): boolean =>
+    Boolean((drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup);
 
   groupByLabel(groupBy: EisenhowerGroupBy): string {
     switch (groupBy) {
@@ -374,16 +385,20 @@ export class EisenhowerMatrixComponent {
     this.matrixService.toggleParentCollapsed(quadrantId, taskId);
   }
 
-  moveGroup(
+  onGroupDrop(
     quadrantId: QuadrantId,
     groupBy: EisenhowerGroupBy,
     visibleKeys: readonly string[],
-    groupKey: string,
-    delta: -1 | 1,
-    ev: MouseEvent,
+    ev: CdkDragDrop<readonly string[]>,
   ): void {
-    ev.stopPropagation();
-    this.matrixService.moveGroupOrder(quadrantId, groupBy, visibleKeys, groupKey, delta);
+    if (ev.previousIndex === ev.currentIndex) return;
+    this.matrixService.reorderGroupOrder(
+      quadrantId,
+      groupBy,
+      visibleKeys,
+      ev.previousIndex,
+      ev.currentIndex,
+    );
   }
 
   openQuickAdd(quadrantId: QuadrantId): void {

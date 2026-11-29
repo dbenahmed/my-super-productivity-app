@@ -27,4 +27,6 @@ export enum SimpleStoreKey {
   // Main-owned, never-synced assistant (MCP) access switch and granted scopes.
   // The credential itself is never stored, only a verifier in a 0600 file.
   ASSISTANT_ACCESS = 'assistantAccess',
+  // Main-owned folder path for Option B automatic/manual .zip backups (e.g. Google Drive Desktop folder).
+  ZIP_BACKUP_FOLDER_PATH = 'zipBackupFolderPath',
 }

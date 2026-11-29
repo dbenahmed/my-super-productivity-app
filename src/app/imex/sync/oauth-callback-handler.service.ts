@@ -8,7 +8,7 @@ import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const'
 import { validateOAuthState } from './oauth-state.util';
 import { PENDING_CAPACITOR_OAUTH_URL } from './pending-capacitor-oauth-url';
 
-type OAuthProvider = 'dropbox' | 'onedrive' | 'plugin' | 'unknown';
+type OAuthProvider = 'dropbox' | 'onedrive' | 'googledrive' | 'plugin' | 'unknown';
 
 export interface OAuthCallbackData {
   code?: string;
@@ -135,6 +135,19 @@ export class OAuthCallbackHandlerService implements OnDestroy {
           };
         }
         provider = 'onedrive';
+      } else if (providerRaw === 'googledrive') {
+        const stateValid = validateOAuthState('googledrive', state);
+        if (!stateValid) {
+          SyncLog.warn(
+            'OAuthCallbackHandler: Invalid or missing state for Google Drive callback',
+          );
+          return {
+            error: 'invalid_state',
+            error_description: 'OAuth state validation failed',
+            provider: 'googledrive',
+          };
+        }
+        provider = 'googledrive';
       } else if (providerRaw === 'dropbox') {
         provider = 'dropbox';
       } else if (providerRaw === 'plugin') {

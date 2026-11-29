@@ -31,6 +31,8 @@ import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { IS_ELECTRON } from '../../app.constants';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
 import { FullBackupBundleService } from './full-backup-bundle.service';
+import { FolderZipBackupService } from './folder-zip-backup.service';
+import { AutoBackupInterval, GdriveBackupService } from './gdrive-backup.service';
 import { isZipBuffer } from './zip-archive.util';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
 import { first } from 'rxjs/operators';
@@ -51,7 +53,7 @@ import {
   BackupRepairFailedError,
   DataValidationFailedError,
 } from '../../op-log/core/errors/sync-errors';
-import { alertDialog } from '../../util/native-dialogs';
+import { alertDialog, confirmDialog } from '../../util/native-dialogs';
 import { PluginService } from '../../plugins/plugin.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
@@ -77,12 +79,15 @@ export class FileImexComponent implements OnInit {
   private _importEncryptionHandler = inject(ImportEncryptionHandlerService);
   private _pluginService = inject(PluginService);
   private _fullBackupBundle = inject(FullBackupBundleService);
+  readonly folderZipBackup = inject(FolderZipBackupService);
+  readonly gdriveBackup = inject(GdriveBackupService);
 
   readonly fileInputRef = viewChild<ElementRef>('fileInput');
   T: typeof T = T;
   readonly IS_ELECTRON = IS_ELECTRON;
   readonly IS_NATIVE_PLATFORM = IS_NATIVE_PLATFORM;
   readonly isBuildingBundle = signal(false);
+  readonly restoringBackupId = signal<string | null>(null);
   readonly dataFolderInfo = signal<{
     currentDir: string;
     defaultDir: string;
@@ -95,6 +100,12 @@ export class FileImexComponent implements OnInit {
   ngOnInit(): void {
     if (IS_ELECTRON) {
       void this._refreshDataFolderInfo();
+      void this.folderZipBackup.refresh();
+    }
+    if (this.gdriveBackup.isConnected()) {
+      void this.gdriveBackup.refreshBackups().catch(() => {
+        // Error state is recorded in service config and shown in UI.
+      });
     }
     this._activatedRoute.queryParams.pipe(first()).subscribe((params) => {
       const importUrlParam = params['importFromUrl'];
@@ -150,17 +161,7 @@ export class FileImexComponent implements OnInit {
       const buffer = await file.arrayBuffer();
       const bytes = new Uint8Array(buffer);
       if (file.name.toLowerCase().endsWith('.zip') || isZipBuffer(bytes)) {
-        const bundle = await this._fullBackupBundle.parseFullBackupZip(buffer);
-        const imported = await this._processAndImportData(bundle.appDataJson, true);
-        if (imported) {
-          const extras = await this._fullBackupBundle.restoreBundleExtras(bundle);
-          this._snackService.open({
-            type: 'SUCCESS',
-            msg: `Full backup restored (${extras.restoredImages} images, ${extras.restoredThemes} themes, ${extras.restoredPrefs} preferences)`,
-            isSkipTranslate: true,
-          });
-          await this._router.navigate([`tag/${TODAY_TAG.id}/tasks`]);
-        }
+        await this._restoreZipBuffer(buffer);
       } else {
         const textData = new TextDecoder().decode(bytes);
         await this._processAndImportData(textData);
@@ -413,6 +414,222 @@ export class FileImexComponent implements OnInit {
       this.dataFolderInfo.set(info);
     } catch (e) {
       Log.warn('Could not load data folder info', e);
+    }
+  }
+
+  private async _restoreZipBuffer(buffer: ArrayBuffer): Promise<boolean> {
+    const bundle = await this._fullBackupBundle.parseFullBackupZip(buffer);
+    const imported = await this._processAndImportData(bundle.appDataJson, true);
+    if (imported) {
+      const extras = await this._fullBackupBundle.restoreBundleExtras(bundle);
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: `Full backup restored (${extras.restoredImages} images, ${extras.restoredThemes} themes, ${extras.restoredPrefs} preferences)`,
+        isSkipTranslate: true,
+      });
+      await this._router.navigate([`tag/${TODAY_TAG.id}/tasks`]);
+      return true;
+    }
+    return false;
+  }
+
+  formatBytes(sizeBytes: number): string {
+    if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+      return '0 B';
+    }
+    if (sizeBytes < 1024) {
+      return `${sizeBytes} B`;
+    }
+    if (sizeBytes < 1024 * 1024) {
+      return `${(sizeBytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(sizeBytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  formatTimestamp(ts: number | string | undefined): string {
+    if (!ts) {
+      return 'Never';
+    }
+    const date = typeof ts === 'number' ? new Date(ts) : new Date(ts);
+    return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString();
+  }
+
+  async pickZipBackupFolder(): Promise<void> {
+    try {
+      await this.folderZipBackup.pickFolder();
+    } catch (e) {
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Failed to choose backup folder',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  async clearZipBackupFolder(): Promise<void> {
+    await this.folderZipBackup.clearFolder();
+  }
+
+  async openZipBackupFolder(): Promise<void> {
+    await this.folderZipBackup.openFolder();
+  }
+
+  onFolderBackupIntervalChange(value: string): void {
+    this.folderZipBackup.updateConfig({
+      autoBackupInterval: value as AutoBackupInterval,
+    });
+  }
+
+  onFolderBackupKeepChange(value: string): void {
+    const num = Number.parseInt(value, 10);
+    if (Number.isFinite(num)) {
+      this.folderZipBackup.updateConfig({ maxBackupsToKeep: num });
+    }
+  }
+
+  async runFolderZipBackupNow(): Promise<void> {
+    try {
+      const saved = await this.folderZipBackup.backupNow();
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: `Saved backup: ${saved.fileName}`,
+        isSkipTranslate: true,
+      });
+    } catch (e) {
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Folder backup failed',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  async restoreFromFolderZip(fileName: string): Promise<void> {
+    const confirmed = confirmDialog(
+      `Restore "${fileName}"? This will replace your current tasks, settings, themes, and clipboard images.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.restoringBackupId.set(fileName);
+    try {
+      const buffer = await this.folderZipBackup.loadBackupBuffer(fileName);
+      await this._restoreZipBuffer(buffer);
+    } catch (e) {
+      Log.err('Failed to restore folder zip backup', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Failed to restore backup',
+        isSkipTranslate: true,
+      });
+    } finally {
+      this.restoringBackupId.set(null);
+    }
+  }
+
+  onGdriveClientIdChange(clientId: string): void {
+    this.gdriveBackup.updateConfig({ clientId });
+  }
+
+  onGdriveClientSecretChange(clientSecret: string): void {
+    this.gdriveBackup.updateConfig({ clientSecret });
+  }
+
+  onGdriveFolderNameChange(folderName: string): void {
+    this.gdriveBackup.updateConfig({ folderName, folderId: undefined });
+  }
+
+  onGdriveIntervalChange(value: string): void {
+    this.gdriveBackup.updateConfig({
+      autoBackupInterval: value as AutoBackupInterval,
+    });
+  }
+
+  onGdriveKeepChange(value: string): void {
+    const num = Number.parseInt(value, 10);
+    if (Number.isFinite(num)) {
+      this.gdriveBackup.updateConfig({ maxBackupsToKeep: num });
+    }
+  }
+
+  async connectGdrive(): Promise<void> {
+    try {
+      await this.gdriveBackup.connect();
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: 'Connected to Google Drive',
+        isSkipTranslate: true,
+      });
+    } catch (e) {
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Google Drive connection failed',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  disconnectGdrive(): void {
+    this.gdriveBackup.disconnect();
+    this._snackService.open({
+      type: 'SUCCESS',
+      msg: 'Disconnected Google Drive backup',
+      isSkipTranslate: true,
+    });
+  }
+
+  async refreshGdriveBackups(): Promise<void> {
+    try {
+      await this.gdriveBackup.refreshBackups();
+    } catch (e) {
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Failed to list Google Drive backups',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  async runGdriveBackupNow(): Promise<void> {
+    try {
+      const uploaded = await this.gdriveBackup.backupNow();
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: `Uploaded to Google Drive: ${uploaded.name}`,
+        isSkipTranslate: true,
+      });
+    } catch (e) {
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Google Drive backup failed',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  async restoreFromGdrive(fileId: string, fileName: string): Promise<void> {
+    const confirmed = confirmDialog(
+      `Restore "${fileName}" from Google Drive? This will replace your current tasks, settings, themes, and clipboard images.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.restoringBackupId.set(fileId);
+    try {
+      const buffer = await this.gdriveBackup.downloadBackup(fileId);
+      await this._restoreZipBuffer(buffer);
+    } catch (e) {
+      Log.err('Failed to restore Google Drive backup', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg:
+          e instanceof Error ? e.message : 'Failed to restore backup from Google Drive',
+        isSkipTranslate: true,
+      });
+    } finally {
+      this.restoringBackupId.set(null);
     }
   }
 

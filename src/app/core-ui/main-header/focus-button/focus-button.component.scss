@@ -38,3 +38,34 @@
   opacity: 0.7;
   margin-right: var(--s-half);
 }
+
+:host-context(.nav-rail),
+:host-context(.mobile-rail-strip) {
+  height: auto;
+
+  .focus-btn-anchor {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .focus-trigger-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: var(--tt-radius);
+    color: var(--sidenav-text-secondary);
+  }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .focus-label {
+    font-size: 10px;
+    padding: 1px 4px;
+    bottom: -4px;
+  }
+}

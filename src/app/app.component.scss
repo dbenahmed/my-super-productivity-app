@@ -81,14 +81,7 @@
   }
 
   magic-side-nav {
-    ::ng-deep .nav-sidenav {
-      position: relative !important;
-      top: auto !important;
-      left: auto !important;
-      bottom: auto !important;
-      height: 100% !important;
-      z-index: auto !important;
-    }
+    height: 100%;
   }
 }
 

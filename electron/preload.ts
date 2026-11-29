@@ -72,6 +72,31 @@ const ea: ElectronAPI = {
   listBackups: () => _invoke('BACKUP_LIST') as Promise<LocalBackupMeta[]>,
   loadBackupData: (backupPath) =>
     _invoke('BACKUP_LOAD_DATA', backupPath) as Promise<string>,
+  zipBackupGetFolder: () =>
+    _invoke('ZIP_BACKUP_GET_FOLDER') as Promise<{ folderPath: string | null }>,
+  zipBackupPickFolder: () =>
+    _invoke('ZIP_BACKUP_PICK_FOLDER') as Promise<{
+      folderPath: string | null;
+      canceled: boolean;
+    }>,
+  zipBackupClearFolder: () =>
+    _invoke('ZIP_BACKUP_CLEAR_FOLDER') as Promise<{ folderPath: null }>,
+  zipBackupOpenFolder: () => _invoke('ZIP_BACKUP_OPEN_FOLDER') as Promise<boolean>,
+  zipBackupSave: (args) =>
+    _invoke('ZIP_BACKUP_SAVE', args) as Promise<{
+      fileName: string;
+      sizeBytes: number;
+      mtimeMs: number;
+    }>,
+  zipBackupList: () =>
+    _invoke('ZIP_BACKUP_LIST') as Promise<
+      { fileName: string; sizeBytes: number; mtimeMs: number }[]
+    >,
+  zipBackupLoad: (args) =>
+    _invoke('ZIP_BACKUP_LOAD', args) as Promise<{
+      fileName: string;
+      base64Data: string;
+    }>,
   fileSyncSave: (args) => _invoke('FILE_SYNC_SAVE', args) as Promise<string | Error>,
   fileSyncLoad: (args) =>
     _invoke('FILE_SYNC_LOAD', args) as Promise<{
