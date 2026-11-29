@@ -97,12 +97,8 @@
   z-index: var(--z-main-header-wrapper);
   display: block;
   transition: var(--transition-enter);
-  border-bottom: 1px solid transparent;
-  border-color: var(--extra-border-color);
-
-  &.isNotScrolled {
-    border-color: transparent !important;
-  }
+  border-bottom: 1px solid var(--tt-border);
+  background: var(--tt-bg-main);
 }
 
 .route-wrapper {

@@ -85,6 +85,7 @@
           "
           [class.hasNoTimeSpentOrEstimate]="!t.timeSpent && !t.timeEstimate"
           [class.isEditable]="!t.subTasks?.length"
+          [attr.data-duration-tier]="!t.subTasks?.length ? durationTier() : null"
           class="time-wrapper"
         >
           @if (!t.subTasks?.length) {
@@ -130,6 +131,16 @@
               [isSelected]="isSelected()"
               class="hover-controls"
             ></task-hover-controls>
+          }
+          @if (isWaitingOnAi()) {
+            <span
+              class="tt-task-ai-pill"
+              matTooltip="Waiting on AI"
+              matTooltipPosition="above"
+            >
+              <mat-icon aria-hidden="true">smart_toy</mat-icon>
+              <span>AI</span>
+            </span>
           }
           @if (t.attachments?.length || t.issueAttachmentNr) {
             <button

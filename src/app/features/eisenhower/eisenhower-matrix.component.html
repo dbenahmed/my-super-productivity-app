@@ -1,0 +1,525 @@
+<div class="tt-matrix-page">
+  <header
+    class="tt-matrix-toolbar"
+    role="toolbar"
+    aria-label="Eisenhower Matrix controls"
+  >
+    <div
+      class="tt-matrix-filters"
+      role="group"
+      aria-label="Filter by due date"
+    >
+      @for (opt of dateFilterOptions; track opt.value) {
+        <button
+          type="button"
+          class="tt-toolbar-pill"
+          [class.is-active]="matrixService.dateFilter() === opt.value"
+          [attr.aria-pressed]="matrixService.dateFilter() === opt.value"
+          (click)="matrixService.setDateFilter(opt.value)"
+          [attr.data-testid]="'matrix-filter-' + opt.value"
+        >
+          {{ opt.label }}
+        </button>
+      }
+    </div>
+
+    <div class="tt-matrix-actions">
+      <button
+        type="button"
+        class="tt-toolbar-btn"
+        [matMenuTriggerFor]="applyAllGroupMenu"
+        aria-label="Group all quadrants"
+        data-testid="matrix-group-all-btn"
+      >
+        <mat-icon>workspaces</mat-icon>
+        <span>Group All</span>
+        <mat-icon class="tt-caret">expand_more</mat-icon>
+      </button>
+      <mat-menu #applyAllGroupMenu="matMenu">
+        @for (opt of groupByOptions; track opt.value) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="matrixService.applyGroupByToAll(opt.value)"
+          >
+            <mat-icon>{{ opt.icon }}</mat-icon>
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </mat-menu>
+
+      <button
+        type="button"
+        class="tt-toolbar-btn"
+        [class.is-active]="matrixService.sortBy() !== 'default'"
+        [matMenuTriggerFor]="sortMenu"
+        aria-label="Sort matrix tasks"
+        data-testid="matrix-sort-btn"
+      >
+        <mat-icon>sort</mat-icon>
+        <span>{{ activeSortLabel() }}</span>
+        <mat-icon class="tt-caret">expand_more</mat-icon>
+      </button>
+      <mat-menu #sortMenu="matMenu">
+        @for (opt of sortOptions; track opt.value) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="matrixService.setSortBy(opt.value)"
+          >
+            <mat-icon>{{
+              matrixService.sortBy() === opt.value ? 'check' : 'sort'
+            }}</mat-icon>
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </mat-menu>
+
+      <button
+        type="button"
+        class="tt-toolbar-btn"
+        [class.is-active]="hideAiWaiting()"
+        [attr.aria-pressed]="hideAiWaiting()"
+        (click)="hideAiWaiting.set(!hideAiWaiting())"
+        data-testid="matrix-toggle-ai-btn"
+      >
+        <mat-icon>smart_toy</mat-icon>
+        <span>{{ hideAiWaiting() ? 'AI Hidden' : 'Hide AI' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tt-toolbar-btn"
+        [class.is-active]="matrixService.showDone()"
+        [attr.aria-pressed]="matrixService.showDone()"
+        (click)="matrixService.toggleShowDone()"
+        data-testid="matrix-toggle-done-btn"
+      >
+        <mat-icon>{{
+          matrixService.showDone() ? 'check_box' : 'check_box_outline_blank'
+        }}</mat-icon>
+        <span>Completed</span>
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="tt-matrix-grid"
+    cdkDropListGroup
+  >
+    @for (q of quadrants(); track q.meta.id) {
+      <section
+        class="tt-quadrant"
+        [attr.data-quadrant]="q.meta.id"
+        [attr.data-testid]="'eisenhower-quadrant-' + q.meta.id"
+      >
+        <header class="tt-quadrant__header">
+          <div class="tt-quadrant__title-row">
+            <span
+              class="tt-quadrant__badge"
+              aria-hidden="true"
+              >{{ q.meta.roman }}</span
+            >
+            <h2
+              class="tt-quadrant__title"
+              [title]="q.meta.subtitle"
+            >
+              {{ q.meta.title }}
+            </h2>
+          </div>
+
+          <div class="tt-quadrant__controls">
+            <button
+              type="button"
+              class="tt-quadrant__icon-btn"
+              (click)="openQuickAdd(q.meta.id)"
+              [matTooltip]="'Add task to ' + q.meta.title"
+              [attr.aria-label]="'Add task to ' + q.meta.title"
+              [attr.data-testid]="'quadrant-add-btn-' + q.meta.id"
+            >
+              <mat-icon>{{ openAddQuadrant() === q.meta.id ? 'close' : 'add' }}</mat-icon>
+            </button>
+
+            <button
+              type="button"
+              class="tt-quadrant__icon-btn"
+              [class.is-active]="q.groupBy !== 'none'"
+              [matMenuTriggerFor]="quadrantGroupMenu"
+              [matTooltip]="'Group: ' + groupByLabel(q.groupBy)"
+              [attr.aria-label]="'Group tasks in ' + q.meta.title"
+              [attr.data-testid]="'quadrant-group-btn-' + q.meta.id"
+            >
+              <mat-icon>more_horiz</mat-icon>
+            </button>
+            <mat-menu #quadrantGroupMenu="matMenu">
+              @for (opt of groupByOptions; track opt.value) {
+                <button
+                  type="button"
+                  mat-menu-item
+                  (click)="matrixService.setQuadrantGroupBy(q.meta.id, opt.value)"
+                  [attr.data-testid]="'quadrant-' + q.meta.id + '-group-' + opt.value"
+                >
+                  <mat-icon>{{ q.groupBy === opt.value ? 'check' : opt.icon }}</mat-icon>
+                  <span>{{ opt.label }}</span>
+                </button>
+              }
+              <button
+                type="button"
+                mat-menu-item
+                (click)="matrixService.applyGroupByToAll(q.groupBy)"
+              >
+                <mat-icon>done_all</mat-icon>
+                <span>Apply to all quadrants</span>
+              </button>
+              @if (
+                q.groupBy !== 'none' &&
+                matrixService.hasCustomGroupOrder(q.meta.id, q.groupBy)
+              ) {
+                <button
+                  type="button"
+                  mat-menu-item
+                  (click)="matrixService.resetGroupOrder(q.meta.id, q.groupBy)"
+                >
+                  <mat-icon>restart_alt</mat-icon>
+                  <span>Reset group order</span>
+                </button>
+              }
+            </mat-menu>
+          </div>
+        </header>
+
+        @if (openAddQuadrant() === q.meta.id) {
+          <form
+            class="tt-quadrant__quick-add"
+            (ngSubmit)="submitQuickAdd(q.meta.id)"
+          >
+            <input
+              type="text"
+              [name]="'quickAdd-' + q.meta.id"
+              autocomplete="off"
+              [placeholder]="'Add to ' + q.meta.title + ' (e.g. ~15m)...'"
+              [ngModel]="addDrafts()[q.meta.id]"
+              (ngModelChange)="updateDraft(q.meta.id, $event)"
+              (keydown.escape)="openAddQuadrant.set(null)"
+              [attr.data-testid]="'quadrant-add-input-' + q.meta.id"
+            />
+            <button
+              type="submit"
+              class="tt-quadrant__quick-add-submit"
+              [disabled]="!addDrafts()[q.meta.id].trim()"
+            >
+              Add
+            </button>
+          </form>
+        }
+
+        <div
+          class="tt-quadrant__body"
+          cdkDropList
+          [cdkDropListData]="q.meta.id"
+          (cdkDropListDropped)="onDrop(q.meta.id, $event)"
+        >
+          @if (q.tasks.length === 0) {
+            <div class="tt-quadrant__empty">No tasks — drop here or click + to add</div>
+          } @else {
+            @for (group of q.groups; track group.key) {
+              @let isPinnedSection = group.key === 'pinned';
+              @let showGroupHeader = q.groupBy !== 'none' || isPinnedSection;
+              @let isCollapsed =
+                showGroupHeader && matrixService.isGroupCollapsed(q.meta.id, group.key);
+
+              @if (showGroupHeader) {
+                @let reorderIdx = q.reorderableGroupKeys.indexOf(group.key);
+                @let canReorder =
+                  q.groupBy !== 'none' &&
+                  !isPinnedSection &&
+                  q.reorderableGroupKeys.length > 1 &&
+                  reorderIdx >= 0;
+
+                <div
+                  class="tt-group-header"
+                  [class.is-pinned-header]="isPinnedSection"
+                >
+                  <button
+                    type="button"
+                    class="tt-group-header__toggle"
+                    (click)="matrixService.toggleGroupCollapsed(q.meta.id, group.key)"
+                    [attr.aria-expanded]="!isCollapsed"
+                    [attr.data-testid]="
+                      'quadrant-' + q.meta.id + '-group-header-' + group.key
+                    "
+                  >
+                    <mat-icon class="tt-group-header__chevron">{{
+                      isCollapsed ? 'chevron_right' : 'expand_more'
+                    }}</mat-icon>
+                    @if (isPinnedSection) {
+                      <mat-icon class="tt-group-header__pin">push_pin</mat-icon>
+                    } @else if (group.color) {
+                      <span
+                        class="tt-group-header__dot"
+                        [style.background]="group.color"
+                        aria-hidden="true"
+                      ></span>
+                    }
+                    <span class="tt-group-header__label">{{ group.label }}</span>
+                    <span class="tt-group-header__meta tabular-nums">
+                      {{ group.tasks.length }}
+                      @if (group.totalEstimateMs > 0) {
+                        <span>· {{ group.totalEstimateMs | msToString }}</span>
+                      }
+                    </span>
+                  </button>
+
+                  @if (canReorder) {
+                    <div class="tt-group-header__reorder">
+                      <button
+                        type="button"
+                        class="tt-group-header__move-btn"
+                        [disabled]="reorderIdx === 0"
+                        (click)="
+                          moveGroup(
+                            q.meta.id,
+                            q.groupBy,
+                            q.reorderableGroupKeys,
+                            group.key,
+                            -1,
+                            $event
+                          )
+                        "
+                        matTooltip="Move group up"
+                        aria-label="Move group up"
+                      >
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="tt-group-header__move-btn"
+                        [disabled]="reorderIdx === q.reorderableGroupKeys.length - 1"
+                        (click)="
+                          moveGroup(
+                            q.meta.id,
+                            q.groupBy,
+                            q.reorderableGroupKeys,
+                            group.key,
+                            1,
+                            $event
+                          )
+                        "
+                        matTooltip="Move group down"
+                        aria-label="Move group down"
+                      >
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (!isCollapsed) {
+                @for (entry of group.entries ?? []; track entry.task.id) {
+                  @let task = entry.task;
+                  @let hasVisibleSubs = entry.visibleSubTasks.length > 0;
+                  @let isParentCollapsed =
+                    hasVisibleSubs && matrixService.isParentCollapsed(q.meta.id, task.id);
+
+                  <div
+                    class="tt-matrix-card"
+                    [class.is-done]="task.isDone"
+                    [class.is-selected]="selectedTaskId() === task.id"
+                    [class.is-current]="currentTaskId() === task.id"
+                    [class.is-pinned]="
+                      !entry.isContextParent && matrixService.isPinned(task.id)
+                    "
+                    [class.is-context-parent]="entry.isContextParent"
+                    [class.has-subtasks]="hasVisibleSubs"
+                    [attr.data-priority]="priorityLevel(task)"
+                    cdkDrag
+                    [cdkDragData]="task"
+                    [cdkDragDisabled]="entry.isContextParent"
+                    [cdkDragStartDelay]="dragDelayForTouch()"
+                    (click)="selectTask(task, $event)"
+                    [attr.data-testid]="'matrix-task-' + task.id"
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="
+                        cardInner;
+                        context: {
+                          task: task,
+                          groupBy: q.groupBy,
+                          hasVisibleSubs: hasVisibleSubs,
+                          isParentCollapsed: isParentCollapsed,
+                          isContextParent: entry.isContextParent,
+                          parentTitle: entry.parentTitle ?? null,
+                          isSubtask: false,
+                          quadrantId: q.meta.id,
+                        }
+                      "
+                    />
+                  </div>
+
+                  @if (hasVisibleSubs && !isParentCollapsed) {
+                    <div class="tt-matrix-subtasks">
+                      @for (sub of entry.visibleSubTasks; track sub.id) {
+                        <div
+                          class="tt-matrix-card is-subtask"
+                          [class.is-done]="sub.isDone"
+                          [class.is-selected]="selectedTaskId() === sub.id"
+                          [class.is-current]="currentTaskId() === sub.id"
+                          [class.is-pinned]="matrixService.isPinned(sub.id)"
+                          [attr.data-priority]="priorityLevel(sub)"
+                          cdkDrag
+                          [cdkDragData]="sub"
+                          [cdkDragStartDelay]="dragDelayForTouch()"
+                          (click)="selectTask(sub, $event)"
+                          [attr.data-testid]="'matrix-task-' + sub.id"
+                        >
+                          <ng-container
+                            *ngTemplateOutlet="
+                              cardInner;
+                              context: {
+                                task: sub,
+                                groupBy: q.groupBy,
+                                hasVisibleSubs: false,
+                                isParentCollapsed: false,
+                                isContextParent: false,
+                                parentTitle: null,
+                                isSubtask: true,
+                                quadrantId: q.meta.id,
+                              }
+                            "
+                          />
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              }
+            }
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>
+
+<ng-template
+  #cardInner
+  let-task="task"
+  let-groupBy="groupBy"
+  let-hasVisibleSubs="hasVisibleSubs"
+  let-isParentCollapsed="isParentCollapsed"
+  let-isContextParent="isContextParent"
+  let-parentTitle="parentTitle"
+  let-isSubtask="isSubtask"
+  let-quadrantId="quadrantId"
+>
+  @if (hasVisibleSubs) {
+    <button
+      type="button"
+      class="tt-matrix-card__expand"
+      (click)="toggleParentExpanded(quadrantId, task.id, $event)"
+      [attr.aria-expanded]="!isParentCollapsed"
+      [attr.aria-label]="isParentCollapsed ? 'Expand subtasks' : 'Collapse subtasks'"
+      [attr.data-testid]="'matrix-expand-btn-' + task.id"
+    >
+      <mat-icon>{{ isParentCollapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
+    </button>
+  }
+
+  <done-toggle
+    class="tt-matrix-card__done"
+    [isDone]="task.isDone"
+    [isCurrent]="currentTaskId() === task.id"
+    (toggled)="toggleDone(task)"
+  ></done-toggle>
+
+  <div class="tt-matrix-card__main">
+    @if (priorityLevel(task); as pri) {
+      <mat-icon
+        class="tt-matrix-card__flag"
+        [attr.data-priority]="pri"
+        aria-hidden="true"
+        >flag</mat-icon
+      >
+    }
+    <span
+      class="tt-matrix-card__title"
+      [title]="task.title"
+      >{{ task.title }}</span
+    >
+  </div>
+
+  <div class="tt-matrix-card__right">
+    @if (parentTitle) {
+      <span
+        class="tt-parent-label"
+        [title]="parentTitle"
+        >{{ parentTitle }}</span
+      >
+    }
+    @if (groupBy !== 'tag') {
+      @for (tag of visibleTags(task); track tag.id) {
+        <span
+          class="tt-tag-pill"
+          [style.--tt-tag-color]="tag.color || tag.theme?.primary || 'var(--tt-accent)'"
+        >
+          {{ tag.title }}
+        </span>
+      }
+    }
+    @if (!isSubtask && groupBy !== 'project') {
+      @if (projectFor(task); as proj) {
+        <span class="tt-project-label">{{ proj.title }}</span>
+      }
+    }
+    @if (task.dueDay) {
+      <span
+        class="tt-date-label"
+        [class.is-today]="task.dueDay === todayDateStr()"
+      >
+        {{ task.dueDay | localDateStr: todayDateStr() }}
+      </span>
+    }
+    @if (aiHandoffService.isWaitingOnAi(task)) {
+      <span
+        class="tt-ai-chip"
+        title="Waiting on AI"
+        >AI</span
+      >
+    }
+    @if (task.timeEstimate > 0) {
+      <span
+        class="tt-duration-pill tabular-nums"
+        [attr.data-duration-tier]="durationTier(task)"
+      >
+        {{ task.timeEstimate | msToString }}
+      </span>
+    }
+    @if (!task.isDone && !task.subTaskIds?.length) {
+      <button
+        type="button"
+        class="tt-matrix-card__play"
+        (click)="toggleTimer(task, $event)"
+        [matTooltip]="currentTaskId() === task.id ? 'Pause focus' : 'Start focus'"
+        [attr.aria-label]="currentTaskId() === task.id ? 'Pause focus' : 'Start focus'"
+      >
+        <mat-icon>{{ currentTaskId() === task.id ? 'pause' : 'play_arrow' }}</mat-icon>
+      </button>
+    }
+    @if (!isContextParent) {
+      <button
+        type="button"
+        class="tt-matrix-card__pin"
+        [class.is-pinned]="matrixService.isPinned(task.id)"
+        (click)="togglePin(task, $event)"
+        [matTooltip]="
+          matrixService.isPinned(task.id) ? 'Unpin from top' : 'Pin to top of quadrant'
+        "
+        [attr.aria-label]="matrixService.isPinned(task.id) ? 'Unpin task' : 'Pin task'"
+        [attr.data-testid]="'matrix-pin-btn-' + task.id"
+      >
+        <mat-icon>push_pin</mat-icon>
+      </button>
+    }
+  </div>
+</ng-template>

@@ -58,12 +58,11 @@
 
   :host-context(.first-line:hover) & {
     display: flex;
-
-    // The row token stays the top layer (it may be transparent). The underlay
-    // underneath is what actually covers the title.
-    background:
-      linear-gradient(var(--task-c-bg), var(--task-c-bg)),
-      var(--task-hover-underlay, var(--bg));
+    align-items: center;
+    padding-inline: 2px;
+    background: color-mix(in srgb, var(--tt-bg-surface) 92%, var(--tt-bg-main));
+    border: 1px solid var(--tt-border);
+    border-radius: var(--tt-radius);
 
     :host-context(.isMultiSelected) & {
       background:

@@ -79,9 +79,8 @@
   transition-property: width, right, transform;
   // Cap panel to at most half of the container width in side mode
   max-width: 50%;
-  background: var(--right-panel-bg);
-  background: transparent;
-  border-left: 1px solid var(--separator-color);
+  background: var(--tt-bg-inspector);
+  border-left: 1px solid var(--tt-border);
   overflow: visible; // allow overlay controls to stick out on the left edge
   pointer-events: none; // Disable interactions when closed or closing
 
@@ -103,6 +102,30 @@
     //box-shadow: var(--whiteframe-shadow-2dp);
     pointer-events: auto;
     transition: var(--transition-enter);
+  }
+}
+
+.slide-over-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: var(--z-backdrop);
+}
+
+:host(.isSlideOver) .side {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--tt-inspector-width), 90vw) !important;
+  max-width: 90vw;
+  z-index: calc(var(--z-backdrop) + 1);
+  background: var(--tt-bg-inspector);
+  border-left: 1px solid var(--tt-border);
+  box-shadow: var(--tt-shadow-popover);
+
+  .side-inner {
+    min-width: 0 !important;
   }
 }
 
@@ -170,18 +193,17 @@
   width: 20px;
   height: 48px;
   transform: translateY(-50%);
-  background: var(--bg-lightest);
-  //border: 1px solid var(--separator-color);
-  border-radius: 3px 8px 8px 3px;
+  background: var(--tt-bg-surface);
+  border: 1px solid var(--tt-border-strong);
+  border-radius: var(--tt-radius) 0 0 var(--tt-radius);
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab; // Indicate it can be dragged
+  cursor: pointer;
   z-index: var(--z-right-panel-edge-handle);
-  box-shadow: var(--whiteframe-shadow-2dp);
+  box-shadow: var(--tt-shadow-none);
   transition: var(--transition-standard);
-  color: var(--text-color);
-  border: none;
+  color: var(--tt-text-secondary);
 
   mat-icon {
     font-size: 16px;
@@ -204,8 +226,8 @@
   }
 
   &:hover {
-    //border-color: var(--color-accent);
-    //color: var(--color-accent);
+    background: var(--tt-bg-hover);
+    color: var(--tt-text-primary);
   }
 
   :host.resizing & {

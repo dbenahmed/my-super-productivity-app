@@ -44,6 +44,20 @@ export interface ElectronAPI {
 
   getBackupPath(): Promise<string>;
 
+  getDataFolderInfo(): Promise<{
+    currentDir: string;
+    defaultDir: string;
+    isCustom: boolean;
+    isCliOverride: boolean;
+    backupDir: string;
+    clipboardImagesDir: string;
+  }>;
+
+  setDataFolder(args: {
+    dirPath: string | null;
+    copyExistingData: boolean;
+  }): Promise<{ ok: true; targetDir: string }>;
+
   checkBackupAvailable(): Promise<false | LocalBackupMeta>;
 
   /** All automatic backup files, newest first. */
@@ -145,6 +159,7 @@ export interface ElectronAPI {
   saveFileDialog(
     filename: string,
     data: string,
+    encoding?: 'utf-8' | 'base64',
   ): Promise<{ success: boolean; path?: string }>;
 
   shareNative(payload: {

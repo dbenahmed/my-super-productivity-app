@@ -236,14 +236,15 @@ import { SnackService } from '../../../core/snack/snack.service';
       .page-title {
         display: flex;
         align-items: center;
-        gap: var(--s-half);
-        font-size: var(--font-size-xl);
+        gap: var(--tt-space-2);
+        font-size: var(--tt-font-heading);
         font-weight: var(--font-weight-semibold);
         letter-spacing: var(--letter-spacing-tight);
+        color: var(--tt-text-primary);
         overflow: hidden;
         max-width: 100%;
         cursor: pointer;
-        border-radius: var(--card-border-radius);
+        border-radius: var(--tt-radius);
         /* Inline padding comes from main-header, which owns the row's spacing
            scale and reads these same tokens back when it sizes the row. The
            fallbacks only apply if this component is ever mounted outside the
@@ -252,7 +253,7 @@ import { SnackService } from '../../../core/snack/snack.service';
            RTL-correct by construction elsewhere. As a physical shorthand the
            "inline-end" token landed on the physical right, so RTL got the two
            swapped. */
-        padding-block: var(--s);
+        padding-block: var(--tt-space-1);
         padding-inline: var(--header-title-padding-inline-start, var(--s))
           var(--header-title-padding-inline-end, var(--s2));
 
@@ -515,6 +516,7 @@ export class PageTitleComponent {
   > = [
     [/schedule$/, T.MH.SCHEDULE, NAV_SECTION_ICON.SCHEDULE],
     [/planner$/, T.MH.PLANNER, NAV_SECTION_ICON.PLANNER],
+    [/eisenhower$/, T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX, NAV_SECTION_ICON.EISENHOWER],
     // `/boards` or one view, `/boards/<id>` (titled with the view, see below).
     [/^\/boards(\/[^/]+)?$/, T.MH.BOARDS, NAV_SECTION_ICON.BOARDS],
     [/habits$/, T.MH.HABITS, NAV_SECTION_ICON.HABITS],

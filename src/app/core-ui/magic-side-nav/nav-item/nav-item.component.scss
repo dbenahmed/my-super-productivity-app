@@ -18,6 +18,8 @@
   align-items: stretch;
   position: relative;
   width: 100%;
+  padding-inline: 6px;
+  box-sizing: border-box;
   color: var(--sidenav-text);
 
   button:first-of-type {
@@ -32,7 +34,7 @@
 
     // to make space for the task-count
     &.has-tasks {
-      padding-right: var(--s5);
+      padding-right: 28px !important;
     }
 
     .nav-label {
@@ -51,8 +53,10 @@
 
   .additional-btn {
     flex-shrink: 0;
-    width: 40px !important;
-    min-width: 40px !important;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    align-self: center;
   }
 
   &.isHidden {
@@ -76,8 +80,8 @@
   transform: translateY(-50%);
   line-height: 1;
   text-align: center;
-  font-size: var(--font-size-xs);
-  right: 16px;
+  font-size: var(--tt-font-xs);
+  right: 12px;
   display: flex;
   align-items: center;
   color: var(--text-color-muted);
@@ -202,24 +206,31 @@ button[mat-menu-item].nav-link.active {
 .nav-link {
   display: flex;
   align-items: center;
-  gap: var(--s2);
-  padding: var(--s) var(--s2);
+  gap: 8px;
+  min-height: 26px !important;
+  height: 26px;
+  padding: 2px 8px !important;
   color: var(--sidenav-text);
   text-decoration: none;
-  border-radius: 6px;
-  transition: var(--transition-standard);
+  border-radius: var(--tt-radius);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
   cursor: pointer;
   background: transparent;
   border: none;
   width: 100%;
   text-align: left;
-  font-size: var(--font-size-md);
+  font-size: 13px;
   font-family: inherit;
   font-weight: 400;
   letter-spacing: normal;
 
   // Override Angular Material mat-menu-item defaults so buttons/anchors match our palette
   &[mat-menu-item] {
+    --mat-menu-item-container-height: 26px;
+    min-height: 26px !important;
+    padding-inline: 8px !important;
     color: var(--sidenav-text) !important;
 
     // Unlike its buttons, Material does not gate the menu-item hover layer on
@@ -291,9 +302,9 @@ button[mat-menu-item].nav-link.active {
   }
 
   .nav-icon {
-    width: 24px;
-    height: 24px;
-    font-size: var(--font-size-xl);
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
   }
 
   .nav-label {
@@ -306,13 +317,13 @@ button[mat-menu-item].nav-link.active {
 // Navigation icon and chevron
 .nav-icon {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   // Don't set default color here - let it inherit or use theme colors
-  font-size: var(--font-size-xl);
+  font-size: 16px;
   line-height: 1;
 
   // Emoji-specific styling

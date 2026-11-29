@@ -46,6 +46,7 @@ import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { parseDbDateStr } from '../../../util/parse-db-date-str';
 import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
+import { ARRANGE_PANEL_DROP_LIST_DATA } from '../../schedule/arrange-tasks-panel/arrange-tasks-panel.component';
 import { safeFormatDate } from '../../../util/safe-format-date';
 import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { TaskGroupDragPreviewComponent } from '../../tasks/task-group-drag-preview/task-group-drag-preview.component';
@@ -202,7 +203,15 @@ export class PlannerDayComponent {
       }
       return;
     } else if (targetList === 'TODO') {
-      if (ev.previousContainer === ev.container) {
+      if (ev.previousContainer.data === ARRANGE_PANEL_DROP_LIST_DATA) {
+        this._store.dispatch(
+          PlannerActions.planTaskForDay({
+            task,
+            day: newDay,
+            isAddToTop: ev.currentIndex === 0,
+          }),
+        );
+      } else if (ev.previousContainer === ev.container) {
         if (this.day.isToday) {
           this._store.dispatch(
             TaskSharedActions.moveTaskInTodayTagList({

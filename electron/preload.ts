@@ -56,6 +56,17 @@ const ea: ElectronAPI = {
   // ------
   getUserDataPath: () => _invoke('GET_PATH', 'userData') as Promise<string>,
   getBackupPath: () => _invoke('GET_BACKUP_PATH') as Promise<string>,
+  getDataFolderInfo: () =>
+    _invoke('GET_DATA_FOLDER_INFO') as Promise<{
+      currentDir: string;
+      defaultDir: string;
+      isCustom: boolean;
+      isCliOverride: boolean;
+      backupDir: string;
+      clipboardImagesDir: string;
+    }>,
+  setDataFolder: (args: { dirPath: string | null; copyExistingData: boolean }) =>
+    _invoke('SET_DATA_FOLDER', args) as Promise<{ ok: true; targetDir: string }>,
   checkBackupAvailable: () =>
     _invoke('BACKUP_IS_AVAILABLE') as Promise<false | LocalBackupMeta>,
   listBackups: () => _invoke('BACKUP_LIST') as Promise<LocalBackupMeta[]>,
@@ -187,8 +198,8 @@ const ea: ElectronAPI = {
 
   openPath: (path: string) => _send('OPEN_PATH', path),
   openExternalUrl: (url: string) => _send('OPEN_EXTERNAL', url),
-  saveFileDialog: (filename: string, data: string) =>
-    _invoke('SAVE_FILE_DIALOG', { filename, data }) as Promise<{
+  saveFileDialog: (filename: string, data: string, encoding?: 'utf-8' | 'base64') =>
+    _invoke('SAVE_FILE_DIALOG', { filename, data, encoding }) as Promise<{
       success: boolean;
       path?: string;
     }>,

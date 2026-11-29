@@ -27,12 +27,13 @@ planner-task {
 }
 
 header {
-  padding: var(--s-half) var(--s2);
-  padding-right: var(--s-half);
+  padding: var(--tt-space-1) var(--tt-space-3);
+  padding-right: var(--tt-space-1);
   display: flex;
   align-items: center;
+  border-bottom: 1px solid var(--tt-border);
   // As tall with or without the "+": the title alone is a button too.
-  min-height: calc(var(--s5) + 2 * var(--s-half));
+  min-height: 40px;
 
   //@include mousePrimaryDevice() {
   //  button {

@@ -23,7 +23,115 @@
         [task]="task()"
       ></task-context-menu>
     }
+    @if (!isDialogMode()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="tt-inspector-close-btn"
+        (click)="closeInspector()"
+        matTooltip="Collapse panel"
+        aria-label="Collapse task inspector"
+        data-testid="inspector-collapse-btn"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    }
   </header>
+
+  <section
+    class="tt-inspector-controls"
+    aria-label="Task quick controls"
+  >
+    @if (isTimeTrackingEnabled() && !task().isDone && !task().subTasks?.length) {
+      <button
+        type="button"
+        class="tt-focus-timer-btn"
+        [class.is-active]="isCurrentTask()"
+        (click)="toggleFocusTimer()"
+        data-testid="inspector-focus-timer-btn"
+      >
+        <mat-icon>{{ isCurrentTask() ? 'pause' : 'play_arrow' }}</mat-icon>
+        <span>{{ isCurrentTask() ? 'Pause Focus' : 'Start Focus' }}</span>
+        <span class="tt-focus-timer-btn__readout tabular-nums">
+          {{ task().timeSpent || 0 | msToString }} /
+          {{ task().timeEstimate || 0 | msToString }}
+        </span>
+      </button>
+    }
+
+    @if (!task().isDone) {
+      <button
+        type="button"
+        class="tt-ai-handoff-btn"
+        [class.is-active]="isWaitingOnAi()"
+        [attr.aria-pressed]="isWaitingOnAi()"
+        (click)="toggleAiHandoff()"
+        data-testid="inspector-ai-handoff-btn"
+      >
+        <mat-icon>smart_toy</mat-icon>
+        <span>{{ isWaitingOnAi() ? 'Waiting on AI' : 'Hand off to AI' }}</span>
+      </button>
+    }
+
+    <div
+      class="tt-priority-bar"
+      role="group"
+      aria-label="Priority"
+    >
+      <span class="tt-control-label">Priority</span>
+      <div class="tt-priority-options">
+        @for (opt of priorityOptions; track opt.label) {
+          <button
+            type="button"
+            class="tt-priority-btn tt-priority-btn--{{ opt.tone }}"
+            [class.is-active]="currentPriority() === opt.value"
+            (click)="setPriority(opt.value)"
+            [attr.aria-pressed]="currentPriority() === opt.value"
+          >
+            <mat-icon>flag</mat-icon>
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (showTimeEstimate()) {
+      <div
+        class="tt-estimate-presets"
+        role="group"
+        aria-label="Time estimate presets"
+      >
+        <span class="tt-control-label">Estimate</span>
+        <div class="tt-preset-chips">
+          @for (preset of timeEstimatePresets; track preset.ms) {
+            <button
+              type="button"
+              class="tt-preset-chip tabular-nums"
+              [class.is-active]="task().timeEstimate === preset.ms"
+              (click)="setTimeEstimatePreset(preset.ms)"
+              [attr.aria-pressed]="task().timeEstimate === preset.ms"
+            >
+              {{ preset.label }}
+            </button>
+          }
+          <input
+            #customEstInput
+            type="text"
+            class="tt-estimate-custom-input tabular-nums"
+            [class.is-active]="isCustomTimeEstimate()"
+            [value]="customEstimateLabel()"
+            placeholder="Custom (4h)"
+            aria-label="Custom time estimate"
+            (keydown.enter)="
+              commitCustomEstimate(customEstInput.value, customEstInput, true)
+            "
+            (keydown.escape)="resetCustomEstimate(customEstInput)"
+            (blur)="commitCustomEstimate(customEstInput.value, customEstInput, false)"
+          />
+        </div>
+      </div>
+    }
+  </section>
 
   @if (isShowSubTasksPanel()) {
     <task-detail-item

@@ -1,3 +1,33 @@
+<div class="planner-toolbar">
+  <span class="planner-toolbar-title">Next 7 Days</span>
+
+  <div class="planner-toolbar-actions">
+    <button
+      mat-icon-button
+      type="button"
+      class="planner-action-btn"
+      (click)="layoutService.showAddTaskBar()"
+      matTooltip="Add Task"
+      aria-label="Add Task"
+    >
+      <mat-icon>add</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      class="planner-action-btn"
+      [class.is-active]="isArrangeTasksOpen()"
+      [attr.aria-pressed]="isArrangeTasksOpen()"
+      (click)="toggleArrangeTasks()"
+      matTooltip="Arrange Tasks"
+      aria-label="Arrange Tasks"
+    >
+      <mat-icon>view_sidebar</mat-icon>
+    </button>
+  </div>
+</div>
+
 @if (layoutService.isXs()) {
   <planner-calendar-nav
     [visibleDayDate]="planView.visibleDayDate()"
@@ -5,8 +35,24 @@
     (dayTapped)="planView.scrollToDay($event)"
   />
 }
-<planner-plan-view
-  #planView
+
+<div
+  class="planner-workspace"
   cdkDropListGroup
-  cdkScrollable
-/>
+>
+  <planner-plan-view
+    #planView
+    cdkScrollable
+  />
+
+  @if (isArrangeTasksOpen()) {
+    <div
+      class="arrange-backdrop"
+      (click)="closeArrangeTasks()"
+    ></div>
+    <arrange-tasks-panel
+      class="arrange-drawer"
+      (closePanel)="closeArrangeTasks()"
+    ></arrange-tasks-panel>
+  }
+</div>

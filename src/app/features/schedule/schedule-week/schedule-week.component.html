@@ -4,19 +4,21 @@
 >
   <ng-content select="[weekHeaderStart]"></ng-content>
   <div class="week-header-dates">
-    <div class="filler"><!--for time --></div>
+    <div class="filler">
+      @if (!isInPanel() && weekNumberLabel()) {
+        <span class="week-num">{{ weekNumberLabel() }}</span>
+      }
+    </div>
     @for (day of daysToShow(); track $index) {
       <!-- in tray mode the day header takes drops too: "this day, no time" -->
       <div
         class="day"
+        [class.is-today]="day === todayDateStr()"
         [class.drag-over]="dragOverTrayDay() === day"
         [attr.data-tray-day]="trays() ? day : null"
       >
-        @if (day === todayDateStr()) {
-          <mat-icon>wb_sunny</mat-icon>
-        }
-        <div class="day-num">{{ dayHeaderLabels()[day].num }}</div>
         <div class="day-day">{{ dayHeaderLabels()[day].day }}</div>
+        <div class="day-num">{{ dayHeaderLabels()[day].num }}</div>
         @if (beyondBudgetStats()[$index].count > 0 || deadlineStats()[$index].count > 0) {
           <span class="day-badges">
             @if (beyondBudgetStats()[$index].count > 0) {
@@ -157,6 +159,9 @@
       class="current-time"
       style="grid-column: 2;  grid-row: {{ currentTimeRow() }} / span 1"
     >
+      @if (!isInPanel() && currentTimeLabel()) {
+        <span class="current-time-pill tabular-nums">{{ currentTimeLabel() }}</span>
+      }
       <div class="circle"></div>
     </div>
   }

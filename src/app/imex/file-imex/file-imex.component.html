@@ -41,6 +41,19 @@
   <h3 class="group-title">{{ T.FILE_IMEX.GROUP_BACKUP_RESTORE | translate }}</h3>
   <div class="group-actions">
     <button
+      (click)="downloadFullBackupZip()"
+      [disabled]="isBuildingBundle()"
+      color="primary"
+      mat-flat-button
+      type="button"
+      matTooltip="Exports a single .zip containing database, archives, clipboard images, custom themes, and local UI preferences"
+      data-testid="full-backup-zip-btn"
+    >
+      <mat-icon>folder_zip</mat-icon>
+      {{ isBuildingBundle() ? 'Creating Full Backup...' : 'Full Backup (.zip)' }}
+    </button>
+
+    <button
       (click)="downloadBackup()"
       color="primary"
       mat-stroked-button
@@ -55,6 +68,7 @@
       color="primary"
       mat-stroked-button
       type="button"
+      matTooltip="Supports both .zip full backups and .json database exports"
     >
       <mat-icon>file_download</mat-icon>
       {{ T.FILE_IMEX.IMPORT_FROM_FILE | translate }}
@@ -63,6 +77,7 @@
     <input
       #fileInput
       (change)="handleFileInput($event)"
+      accept=".json,.zip,application/json,application/zip"
       hidden
       id="file"
       type="file"
@@ -113,3 +128,77 @@
     {{ T.FILE_IMEX.PRIVACY_EXPORT | translate }}
   </button>
 </div>
+
+@if (IS_ELECTRON) {
+  @if (dataFolderInfo(); as folderInfo) {
+    <section class="group data-folder-group">
+      <h3 class="group-title">Unified Data Folder (All App Data in One Folder)</h3>
+      <div class="data-folder-box">
+        <div class="data-folder-path-row">
+          <span class="data-folder-label">Root folder</span>
+          <code class="data-folder-path">{{ folderInfo.currentDir }}</code>
+        </div>
+        <div class="data-folder-subpaths">
+          <span><strong>Database &amp; prefs:</strong> {{ folderInfo.currentDir }}</span>
+          <span><strong>Auto backups:</strong> {{ folderInfo.backupDir }}</span>
+          <span
+            ><strong>Clipboard images:</strong> {{ folderInfo.clipboardImagesDir }}</span
+          >
+        </div>
+        <p class="data-folder-note">
+          @if (folderInfo.isCliOverride) {
+            Controlled via <code>--user-data-dir</code> launch flag.
+          } @else {
+            Changing this folder restarts the app so IndexedDB, localStorage prefs, auto
+            backups, and clipboard images live together in one folder. Close the app
+            before letting Google Drive sync this folder directly, or use Full Backup
+            (.zip) above anytime.
+          }
+        </p>
+        <div class="group-actions">
+          <button
+            (click)="openCurrentDataFolder()"
+            mat-stroked-button
+            type="button"
+          >
+            <mat-icon>folder_open</mat-icon>
+            Open Folder
+          </button>
+
+          @if (!folderInfo.isCliOverride) {
+            <button
+              (click)="chooseDataFolder(true)"
+              color="primary"
+              mat-stroked-button
+              type="button"
+            >
+              <mat-icon>drive_file_move</mat-icon>
+              Choose Folder &amp; Move Data
+            </button>
+
+            <button
+              (click)="chooseDataFolder(false)"
+              mat-stroked-button
+              type="button"
+              matTooltip="Point to a folder that already contains your synced data without overwriting it"
+            >
+              <mat-icon>folder_special</mat-icon>
+              Switch to Existing Folder
+            </button>
+
+            @if (folderInfo.isCustom) {
+              <button
+                (click)="resetDataFolder()"
+                mat-button
+                type="button"
+              >
+                <mat-icon>restart_alt</mat-icon>
+                Reset to Default
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </section>
+  }
+}

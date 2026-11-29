@@ -52,6 +52,16 @@
         ></tag-list>
       </div>
 
+      @if (isWaitingOnAi()) {
+        <span
+          class="tt-ai-chip"
+          title="Waiting on AI"
+        >
+          <mat-icon aria-hidden="true">smart_toy</mat-icon>
+          <span>AI</span>
+        </span>
+      }
+
       @if (task().priority; as p) {
         <task-priority-indicator [priority]="p"></task-priority-indicator>
       }
@@ -59,6 +69,7 @@
       <div
         (click)="estimateTimeClick($event)"
         [class.hasNoTimeSpentOrEstimate]="!task().timeSpent && !task().timeEstimate"
+        [attr.data-duration-tier]="durationTier()"
         [style.pointer-events]="task().subTaskIds?.length && 'none'"
         class="planner-time-remaining-shared"
       >

@@ -123,6 +123,12 @@ export class ThemeStorageService {
     return db.get(DB_STORE_NAME, id);
   }
 
+  async putTheme(theme: StoredTheme): Promise<void> {
+    const db = await this._ensureDb();
+    await db.put(DB_STORE_NAME, theme);
+    await this._refreshThemes();
+  }
+
   async listThemes(): Promise<StoredTheme[]> {
     const db = await this._ensureDb();
     const all = await db.getAll(DB_STORE_NAME);

@@ -72,6 +72,7 @@ import {
   AddTaskBarComponent,
   TaskAddEvent,
 } from '../tasks/add-task-bar/add-task-bar.component';
+import { QuickAddBarComponent } from '../tasks/quick-add-bar/quick-add-bar.component';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -85,6 +86,11 @@ import { MatIcon } from '@angular/material/icon';
 import { MatButton, MatIconButton, MatMiniFabButton } from '@angular/material/button';
 import { CompactSegmentedControlComponent } from '../../ui/compact-segmented-control/compact-segmented-control.component';
 import { TaskListComponent } from '../tasks/task-list/task-list.component';
+import { TaskListUiControlService } from '../tasks/task-list/task-list-ui-control.service';
+import { TaskListToolbarComponent } from '../tasks/task-list/task-list-toolbar/task-list-toolbar.component';
+import { DailyCapacityBarComponent } from '../tasks/task-list/daily-capacity-bar/daily-capacity-bar.component';
+import { AiHandoffService } from '../tasks/ai-handoff.service';
+import { DailyHabitsStripComponent } from '../tasks/daily-habits-strip/daily-habits-strip.component';
 import { SplitComponent } from './split/split.component';
 import { BacklogComponent } from './backlog/backlog.component';
 import { AsyncPipe, CommonModule } from '@angular/common';
@@ -169,6 +175,9 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     MatIconButton,
     RouterLink,
     TaskListComponent,
+    TaskListToolbarComponent,
+    DailyCapacityBarComponent,
+    DailyHabitsStripComponent,
     SplitComponent,
     BacklogComponent,
     AsyncPipe,
@@ -185,6 +194,7 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     CompactSegmentedControlComponent,
     PlannerCalendarEventComponent,
     AddTaskBarComponent,
+    QuickAddBarComponent,
     AddSubtaskInputComponent,
   ],
 })
@@ -198,6 +208,8 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
   layoutService = inject(LayoutService);
   sectionService = inject(SectionService);
   customizerService = inject(TaskViewCustomizerService);
+  taskListUiControl = inject(TaskListUiControlService);
+  aiHandoffService = inject(AiHandoffService);
   workContextService = inject(WorkContextService);
   private _activatedRoute = inject(ActivatedRoute);
   private _router = inject(Router);
@@ -323,11 +335,67 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
     this.customizerService.groupTasksBySelectedGroup(this.laterTodayTasks()),
   );
   undoneTasks = input.required<TaskWithSubTasks[]>();
+  doneTasks = input.required<TaskWithSubTasks[]>();
+  isOnTodayList = toSignal(this.workContextService.isTodayList$, { initialValue: false });
+  isAiWaitingHidden = signal(false);
+
+  dailyHabitTasks = computed<TaskWithSubTasks[]>(() => {
+    if (!this.isOnTodayList()) {
+      return [];
+    }
+    const isHabit = (t: TaskWithSubTasks): boolean =>
+      !!t.repeatCfgId && !this.aiHandoffService.isWaitingOnAi(t);
+    return [
+      ...this.undoneTasks().filter(isHabit),
+      ...this.doneTasks().filter(isHabit),
+    ].sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+  });
+
+  aiWaitingTasks = computed<TaskWithSubTasks[]>(() =>
+    this.undoneTasks().filter((t) => this.aiHandoffService.isWaitingOnAi(t)),
+  );
+
+  activeFocusUndoneTasks = computed<TaskWithSubTasks[]>(() => {
+    const excludeIds = new Set<string>();
+    for (const t of this.aiWaitingTasks()) {
+      excludeIds.add(t.id);
+    }
+    if (this.isOnTodayList()) {
+      for (const t of this.dailyHabitTasks()) {
+        if (!t.isDone) {
+          excludeIds.add(t.id);
+        }
+      }
+    }
+    if (!excludeIds.size) {
+      return this.undoneTasks();
+    }
+    return this.undoneTasks().filter((t) => !excludeIds.has(t.id));
+  });
+
   customizedUndoneTasks = toSignal(
-    this.customizerService.customizeUndoneTasks(toObservable(this.undoneTasks)),
+    this.customizerService.customizeUndoneTasks(
+      toObservable(this.activeFocusUndoneTasks),
+    ),
     { initialValue: INITIAL_CUSTOMIZED_UNDONE_TASKS },
   );
-  doneTasks = input.required<TaskWithSubTasks[]>();
+  displayedUndoneTasks = computed<CustomizedUndoneTasks>(() => {
+    const base = this.customizedUndoneTasks();
+    const sortMode = this.taskListUiControl.sortMode();
+    const durationFilter = this.taskListUiControl.durationFilter();
+    if (sortMode === 'manual' && durationFilter === 'all') {
+      return base;
+    }
+    const groups = base.groups?.map((g) => ({
+      ...g,
+      tasks: this.taskListUiControl.apply(g.tasks),
+    }));
+    return {
+      ...base,
+      list: this.taskListUiControl.apply(base.list),
+      ...(groups ? { groups } : {}),
+    };
+  });
   backlogTasks = input.required<TaskWithSubTasks[]>();
   isShowBacklog = input<boolean>(false);
 
@@ -362,7 +430,6 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
     initialValue: 0,
   });
   selectedTaskId = this.taskService.selectedTaskId;
-  isOnTodayList = toSignal(this.workContextService.isTodayList$, { initialValue: false });
   isDoneHidden = signal(!!localStorage.getItem(LS.DONE_TASKS_HIDDEN));
   // Projected content is built even while its collapsible is closed, so the Done
   // list is created on first expand only; it is kept afterwards so collapsing
@@ -428,9 +495,20 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
     { initialValue: [] as readonly Section[] },
   );
 
-  undoneTasksBySection = computed(() =>
-    groupTasksBySection(this.undoneTasks(), this.sections()),
-  );
+  undoneTasksBySection = computed(() => {
+    const grouped = groupTasksBySection(this.activeFocusUndoneTasks(), this.sections());
+    if (!this.taskListUiControl.isActiveSortOrFilter()) {
+      return grouped;
+    }
+    const dict: Record<string, TaskWithSubTasks[]> = {};
+    for (const [key, list] of Object.entries(grouped.dict)) {
+      dict[key] = this.taskListUiControl.apply(list);
+    }
+    return {
+      noSection: this.taskListUiControl.apply(grouped.noSection),
+      dict,
+    };
+  });
 
   /**
    * The section (`s:<id>`) or group (`g:<key>`) whose header "+" opened its
@@ -512,6 +590,7 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
           (child) => !this._plainspaceProjectRows?.hideNativeTask(child),
         );
       if (hasVisibleTask(visibleUndoneTasks)) return;
+      if (hasVisibleTask(this.undoneTasks())) return;
       if (hasVisibleTask(this.doneTasks())) return;
       if (hasVisibleTask(this.laterTodayTasks())) return;
 

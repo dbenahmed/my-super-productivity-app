@@ -101,6 +101,75 @@ const saveStringAsFile = async (
   return r;
 };
 
+const blobToBase64 = async (blob: Blob): Promise<string> => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+};
+
+export const downloadBlob = async (
+  filename: string,
+  blob: Blob,
+): Promise<{ isSnap?: boolean; path?: string; wasCanceled?: boolean }> => {
+  if (IS_NATIVE_PLATFORM) {
+    const base64Data = await blobToBase64(blob);
+    try {
+      const fileResult = await Filesystem.writeFile({
+        path: filename,
+        data: base64Data,
+        directory: Directory.Cache,
+        recursive: true,
+      });
+      const uri =
+        fileResult.uri ??
+        (await Filesystem.getUri({ directory: Directory.Cache, path: filename })).uri;
+      try {
+        await Share.share({ title: filename, files: [uri] });
+      } catch (shareError: any) {
+        const isCanceled =
+          shareError === 'Share canceled' ||
+          shareError?.message === 'Share canceled' ||
+          shareError?.name === 'AbortError';
+        if (isCanceled) {
+          return { wasCanceled: true };
+        }
+        throw shareError;
+      }
+      return { wasCanceled: false };
+    } catch (e) {
+      Log.error(e);
+      const r = await Filesystem.writeFile({
+        path: filename,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      return { wasCanceled: false, path: r.uri };
+    }
+  } else if (isRunningInSnap() && window.ea?.saveFileDialog) {
+    const base64Data = await blobToBase64(blob);
+    const result = await window.ea.saveFileDialog(filename, base64Data, 'base64');
+    if (result.success && result.path) {
+      return { isSnap: true, path: result.path };
+    }
+    return { isSnap: true, wasCanceled: !result.success };
+  } else {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return {};
+  }
+};
+
 // interestingly this can't live in the logs.ts or it leads to weird "window" not found errors
 export const downloadLogs = async (): Promise<void> => {
   await download('SP-logs.json', Log.exportLogHistory());

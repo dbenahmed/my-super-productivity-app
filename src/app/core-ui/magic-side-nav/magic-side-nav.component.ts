@@ -32,6 +32,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { NavMatMenuComponent } from './nav-mat-menu/nav-mat-menu.component';
 import { TaskService } from '../../features/tasks/task.service';
 import { LayoutService } from '../layout/layout.service';
+import { UiTaskSelectionService } from '../layout/ui-task-selection.service';
 import { magicSideNavAnimations } from './magic-side-nav.animations';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, take } from 'rxjs/operators';
@@ -105,6 +106,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _sideNavConfigService = inject(MagicNavConfigService);
   private readonly _taskService = inject(TaskService);
   private readonly _layoutService = inject(LayoutService);
+  private readonly _uiTaskSelectionService = inject(UiTaskSelectionService);
   private readonly _dataInitStateService = inject(DataInitStateService);
   private readonly _router = inject(Router);
   private _dragDropRegistry = inject(DragDropRegistry);
@@ -191,6 +193,19 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
         untracked(() => this.showMobileMenuOverlay.set(false));
       }
       wasMobile = isMobile;
+    });
+
+    let wasNarrow = this._uiTaskSelectionService.isNarrowLayout();
+    effect(() => {
+      const isNarrow = this._uiTaskSelectionService.isNarrowLayout();
+      if (!wasNarrow && isNarrow && !this.isMobile()) {
+        untracked(() => {
+          if (this.isFullMode()) {
+            this.isFullMode.set(false);
+          }
+        });
+      }
+      wasNarrow = isNarrow;
     });
 
     // Emit mobile visible changes to parent while in mobile mode

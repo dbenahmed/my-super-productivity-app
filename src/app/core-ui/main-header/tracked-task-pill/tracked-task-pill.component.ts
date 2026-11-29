@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TagComponent } from '../../../features/tag/tag/tag.component';
+import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { fadeAnimation } from '../../../ui/animations/fade.ani';
 import { expandFadeHorizontalAnimation } from '../../../ui/animations/expand.ani';
 import { T } from '../../../t.const';
@@ -40,7 +41,7 @@ import { NavigateToTaskService } from '../../navigate-to-task/navigate-to-task.s
 @Component({
   selector: 'tracked-task-pill',
   standalone: true,
-  imports: [MatTooltip, TranslatePipe, TagComponent],
+  imports: [MatTooltip, TranslatePipe, TagComponent, MsToStringPipe],
   template: `
     @if (currentTask(); as task) {
       <button
@@ -52,7 +53,17 @@ import { NavigateToTaskService } from '../../navigate-to-task/navigate-to-task.s
         matTooltip="{{ T.MH.SHOW_TRACKED_TASK | translate }}"
         matTooltipPosition="below"
       >
+        <span
+          class="timer-dot"
+          aria-hidden="true"
+        ></span>
         <div class="title">{{ task.title }}</div>
+        <span class="timer-readout tabular-nums">
+          {{ task.timeSpent | msToString }}
+          @if (task.timeEstimate) {
+            <span class="timer-est">/ {{ task.timeEstimate | msToString }}</span>
+          }
+        </span>
         @if (currentTaskContext(); as taskContext) {
           <tag
             @expandFadeHorizontal
@@ -125,18 +136,14 @@ import { NavigateToTaskService } from '../../navigate-to-task/navigate-to-task.s
            roughly this much, a longer name stops telling you anything you did
            not already know and just walks across the header. */
         max-width: min(100%, 520px);
-        border: 1.5px solid var(--c-accent);
-        border-radius: 10px;
-        padding: calc(var(--s-half) * 0.75) var(--s);
-
-        /* Pay the tuck back as padding. The trailing end of the pill is behind
-           the play button, so without this the text runs under it instead of
-           stopping short of it — the gap the reader sees on the right would be
-           the declared padding MINUS the tuck, which is negative at these
-           values. Adding the tuck keeps the visible gap equal to the left. */
-        padding-inline-end: calc(var(--s) + var(--tracked-pill-tuck));
-        background: var(--bg-lighter);
-        font-size: 13px;
+        gap: 6px;
+        border: 1px solid var(--tt-accent);
+        border-radius: var(--tt-radius-pill);
+        padding: 3px 10px;
+        padding-inline-end: calc(10px + var(--tracked-pill-tuck));
+        background: var(--tt-accent-soft);
+        color: var(--tt-text-primary);
+        font-size: var(--tt-font-meta);
         cursor: pointer;
         /* visibility is in here on purpose: it is what makes the hide below
            fade rather than blink. display: none cannot be transitioned, and
@@ -201,10 +208,31 @@ import { NavigateToTaskService } from '../../navigate-to-task/navigate-to-task.s
            showed "Investigate why the archive mig...", which is the pill
            failing at its only job. min-width: 0 because a flex item will not
            shrink below its content otherwise. */
+        .timer-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--tt-accent);
+          flex-shrink: 0;
+        }
+
+        .timer-readout {
+          flex-shrink: 0;
+          font-size: var(--tt-font-xs);
+          font-weight: var(--font-weight-semibold);
+          color: var(--tt-accent);
+        }
+
+        .timer-est {
+          color: var(--tt-text-muted);
+          font-weight: 400;
+        }
+
         .title {
           min-width: 0;
           text-overflow: ellipsis;
           overflow: hidden;
+          font-weight: var(--font-weight-medium);
         }
 
         /* Yields nothing: the name absorbs the squeeze, and the chip is dropped

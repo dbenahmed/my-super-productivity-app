@@ -1,0 +1,477 @@
+// TickTick-inspired minimalist, high-density design tokens.
+// Loaded after `_css-variables.scss` so these values act as the default
+// Light and Dark theme foundation while still allowing dynamically loaded
+// custom theme stylesheets (`body` / `body.isDarkTheme`) to override them.
+
+:root {
+  // Layout & density geometry
+  --tt-header-height: 44px;
+  --tt-sidebar-width: 204px;
+  --tt-inspector-width: 348px;
+  --tt-arrange-width: 276px;
+  --tt-row-min-height: 34px;
+  --tt-row-height: 36px;
+
+  // Border radii (crisp 6px TickTick standard)
+  --tt-radius-sm: 4px;
+  --tt-radius: 6px;
+  --tt-radius-lg: 8px;
+  --tt-radius-pill: 9999px;
+
+  // Spacing scale
+  --tt-space-1: 4px;
+  --tt-space-2: 8px;
+  --tt-space-3: 12px;
+  --tt-space-4: 16px;
+  --tt-space-5: 20px;
+
+  // Typography hierarchy
+  --tt-font-xs: 11px;
+  --tt-font-meta: 12px;
+  --tt-font-title: 14px;
+  --tt-font-heading: 16px;
+
+  // Flat minimalism: zero heavy card elevation, crisp hairline borders instead
+  --tt-shadow-none: none;
+  --tt-shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.22);
+
+  // Align shared app geometry tokens to TickTick compact density
+  --bar-height: var(--tt-header-height);
+  --bar-height-large: var(--tt-header-height);
+  --side-nav-width: var(--tt-sidebar-width);
+  --card-border-radius: var(--tt-radius);
+  --task-first-line-min-height: var(--tt-row-min-height);
+  --task-icon-size: 30px;
+  --done-toggle-glyph-size: 16px;
+  --task-inner-padding-top-bottom: 2px;
+  --task-border-radius: var(--tt-radius);
+}
+
+// ===============================
+// LIGHT THEME TOKENS
+// ===============================
+body {
+  --tt-bg-sidebar: #fafafa;
+  --tt-bg-main: #ffffff;
+  --tt-bg-inspector: #ffffff;
+  --tt-bg-surface: #f4f5f7;
+  --tt-bg-elevated: #ffffff;
+  --tt-bg-hover: rgba(0, 0, 0, 0.045);
+  --tt-bg-active: rgba(0, 0, 0, 0.075);
+  --tt-bg-selected: rgba(71, 114, 250, 0.1);
+
+  --tt-border: #eceef1;
+  --tt-border-strong: #dfe2e8;
+
+  --tt-text-primary: #1f2329;
+  --tt-text-secondary: #646a73;
+  --tt-text-muted: #8f959e;
+
+  --tt-accent: #4772fa;
+  --tt-accent-hover: #3b63e6;
+  --tt-accent-soft: rgba(71, 114, 250, 0.12);
+  --tt-accent-contrast: #ffffff;
+
+  // Priority flags
+  --tt-priority-high: #e5484d;
+  --tt-priority-medium: #f59e0b;
+  --tt-priority-low: #4772fa;
+  --tt-priority-none: #8f959e;
+
+  // Duration pills
+  --tt-duration-quick-bg: rgba(16, 185, 129, 0.12);
+  --tt-duration-quick-fg: #059669;
+  --tt-duration-medium-bg: rgba(71, 114, 250, 0.12);
+  --tt-duration-medium-fg: #3b63e6;
+  --tt-duration-deep-bg: rgba(139, 92, 246, 0.12);
+  --tt-duration-deep-fg: #6d28d9;
+
+  // Daily capacity bar
+  --tt-capacity-ok: #4772fa;
+  --tt-capacity-warn: #f59e0b;
+  --tt-capacity-over: #e5484d;
+
+  // Calendar current-time marker
+  --tt-now-line: #ea4335;
+  --tt-now-line-contrast: #ffffff;
+
+  // AI handoff & Habits accents
+  --tt-ai-bg: rgba(124, 58, 237, 0.09);
+  --tt-ai-fg: #6d28d9;
+  --tt-ai-border: rgba(124, 58, 237, 0.24);
+  --tt-habit-done-bg: rgba(16, 185, 129, 0.12);
+  --tt-habit-done-fg: #059669;
+
+  // Eisenhower Matrix Quadrants (Light)
+  --tt-q1-accent: #e5484d;
+  --tt-q1-bg: rgba(229, 72, 77, 0.045);
+  --tt-q1-header-bg: rgba(229, 72, 77, 0.09);
+  --tt-q1-border: rgba(229, 72, 77, 0.26);
+
+  --tt-q2-accent: #d97706;
+  --tt-q2-bg: rgba(245, 158, 11, 0.055);
+  --tt-q2-header-bg: rgba(245, 158, 11, 0.11);
+  --tt-q2-border: rgba(245, 158, 11, 0.28);
+
+  --tt-q3-accent: #4772fa;
+  --tt-q3-bg: rgba(71, 114, 250, 0.045);
+  --tt-q3-header-bg: rgba(71, 114, 250, 0.09);
+  --tt-q3-border: rgba(71, 114, 250, 0.26);
+
+  --tt-q4-accent: #059669;
+  --tt-q4-bg: rgba(16, 185, 129, 0.045);
+  --tt-q4-header-bg: rgba(16, 185, 129, 0.09);
+  --tt-q4-border: rgba(16, 185, 129, 0.26);
+  --tt-q-badge-ink: #ffffff;
+}
+
+// Bridge core app variables only when Default (TickTick) theme is active so custom
+// themes loaded in #custom-theme-stylesheet keep full control without CSS cycles.
+body:not(.isCustomTheme) {
+  // Bridge core app surfaces, borders, text, inputs & task tokens
+  --surface-0: var(--tt-bg-sidebar);
+  --surface-1: var(--tt-bg-main);
+  --surface-2: var(--tt-bg-inspector);
+  --surface-3: var(--tt-bg-surface);
+  --surface-4: var(--tt-bg-elevated);
+
+  --bg: var(--tt-bg-main);
+  --bg-darker: var(--tt-bg-sidebar);
+  --bg-lighter: var(--tt-bg-surface);
+  --bg-lightest: var(--tt-bg-elevated);
+  --bg-slightly-lighter: var(--tt-bg-surface);
+  --bg-super-light: var(--tt-bg-main);
+  --card-bg: var(--tt-bg-main);
+  --system-surface: var(--tt-bg-main);
+
+  --ink-strong: var(--tt-text-primary);
+  --ink: var(--tt-text-primary);
+  --ink-muted: var(--tt-text-secondary);
+  --text-color: var(--tt-text-primary);
+  --text-color-muted: var(--tt-text-secondary);
+  --text-color-most-intense: var(--tt-text-primary);
+  --text-color-less-intense: var(--tt-text-secondary);
+
+  --separator: var(--tt-border);
+  --divider: var(--tt-border);
+  --separator-color: var(--tt-border);
+  --divider-color: var(--tt-border);
+  --extra-border-color: var(--tt-border);
+  --brand: var(--tt-accent);
+  --focus-ring: var(--tt-accent);
+
+  --sidenav-bg: var(--tt-bg-sidebar);
+  --sidenav-bg-mobile: var(--tt-bg-sidebar);
+  --sidenav-hover-bg: var(--tt-bg-hover);
+  --sidenav-item-active-bg: var(--tt-bg-selected);
+  --sidenav-active-text: var(--tt-accent);
+  --right-panel-bg: var(--tt-bg-inspector);
+  --right-panel-bg-mobile: var(--tt-bg-inspector);
+
+  --input-bg: var(--tt-bg-surface);
+  --input-bg-hover: var(--tt-bg-active);
+  --input-border-color: var(--tt-border-strong);
+
+  --card-shadow: var(--tt-shadow-none);
+  --task-shadow: var(--tt-shadow-none);
+  --task-current-shadow: var(--tt-shadow-none);
+  --task-detail-shadow: var(--tt-shadow-none);
+
+  --task-c-bg: transparent;
+  --task-c-bg-done: transparent;
+  --task-c-current-bg: color-mix(in srgb, var(--tt-accent) 9%, var(--tt-bg-main));
+  --task-c-selected-bg: var(--tt-bg-selected);
+  --task-c-multi-selected-bg: var(--tt-bg-selected);
+  --sub-task-c-bg: var(--tt-bg-surface);
+  --sub-task-c-bg-done: var(--tt-bg-surface);
+  --sub-task-border-color: var(--tt-border);
+  --task-selected-edge: 2px solid var(--tt-accent);
+  --task-detail-bg: var(--tt-bg-inspector);
+  --task-detail-bg-hover: var(--tt-bg-hover);
+  --select-hover-bg: var(--tt-bg-hover);
+  --schedule-event-bg: var(--tt-bg-surface);
+  --grid-color: var(--tt-border);
+}
+
+// ===============================
+// DARK THEME TOKENS (Neutral TickTick Charcoal)
+// ===============================
+body.isDarkTheme {
+  --tt-bg-sidebar: #181818;
+  --tt-bg-main: #1f1f1f;
+  --tt-bg-inspector: #1f1f1f;
+  --tt-bg-surface: #262626;
+  --tt-bg-elevated: #2a2a2a;
+  --tt-bg-hover: rgba(255, 255, 255, 0.06);
+  --tt-bg-active: rgba(255, 255, 255, 0.095);
+  --tt-bg-selected: rgba(71, 114, 250, 0.18);
+
+  --tt-border: rgba(255, 255, 255, 0.08);
+  --tt-border-strong: rgba(255, 255, 255, 0.135);
+
+  --tt-text-primary: #ebebeb;
+  --tt-text-secondary: #9a9a9a;
+  --tt-text-muted: #6f6f6f;
+
+  --tt-accent: #4772fa;
+  --tt-accent-hover: #5c83ff;
+  --tt-accent-soft: rgba(71, 114, 250, 0.22);
+  --tt-accent-contrast: #ffffff;
+
+  // Priority flags
+  --tt-priority-high: #e05357;
+  --tt-priority-medium: #e5a030;
+  --tt-priority-low: #5c83ff;
+  --tt-priority-none: #6f6f6f;
+
+  // Duration pills
+  --tt-duration-quick-bg: rgba(16, 185, 129, 0.16);
+  --tt-duration-quick-fg: #34d399;
+  --tt-duration-medium-bg: rgba(71, 114, 250, 0.2);
+  --tt-duration-medium-fg: #82a4ff;
+  --tt-duration-deep-bg: rgba(167, 139, 250, 0.18);
+  --tt-duration-deep-fg: #c4b5fd;
+
+  // Daily capacity bar
+  --tt-capacity-ok: #4772fa;
+  --tt-capacity-warn: #e5a030;
+  --tt-capacity-over: #e05357;
+
+  // Calendar current-time marker
+  --tt-now-line: #e5484d;
+  --tt-now-line-contrast: #ffffff;
+
+  // AI handoff & Habits accents
+  --tt-ai-bg: rgba(167, 139, 250, 0.15);
+  --tt-ai-fg: #c4b5fd;
+  --tt-ai-border: rgba(167, 139, 250, 0.32);
+  --tt-habit-done-bg: rgba(52, 211, 153, 0.15);
+  --tt-habit-done-fg: #34d399;
+
+  // Eisenhower Matrix Quadrants (Dark — matches TickTick Matrix screenshot)
+  --tt-q1-accent: #e05357;
+  --tt-q1-bg: #222222;
+  --tt-q1-header-bg: rgba(224, 83, 87, 0.12);
+  --tt-q1-border: rgba(224, 83, 87, 0.32);
+
+  --tt-q2-accent: #e5a030;
+  --tt-q2-bg: #222222;
+  --tt-q2-header-bg: rgba(229, 160, 48, 0.12);
+  --tt-q2-border: rgba(229, 160, 48, 0.3);
+
+  --tt-q3-accent: #5c83ff;
+  --tt-q3-bg: #222222;
+  --tt-q3-header-bg: rgba(92, 131, 255, 0.12);
+  --tt-q3-border: rgba(92, 131, 255, 0.32);
+
+  --tt-q4-accent: #2db37a;
+  --tt-q4-bg: #222222;
+  --tt-q4-header-bg: rgba(45, 179, 122, 0.12);
+  --tt-q4-border: rgba(45, 179, 122, 0.3);
+  --tt-q-badge-ink: #141414;
+}
+
+body.isDarkTheme:not(.isCustomTheme) {
+  // Neutral dark ladder bridging core Super Productivity theme tokens
+  --surface-0: var(--tt-bg-sidebar);
+  --surface-1: var(--tt-bg-main);
+  --surface-2: var(--tt-bg-surface);
+  --surface-3: var(--tt-bg-elevated);
+  --surface-4: #303030;
+
+  --bg: var(--tt-bg-main);
+  --bg-darker: var(--tt-bg-sidebar);
+  --bg-lighter: var(--tt-bg-surface);
+  --bg-lightest: var(--tt-bg-elevated);
+  --bg-slightly-lighter: var(--tt-bg-surface);
+  --bg-super-light: var(--tt-bg-elevated);
+  --card-bg: var(--tt-bg-surface);
+  --system-surface: var(--tt-bg-main);
+
+  --ink-strong: var(--tt-text-primary);
+  --ink: var(--tt-text-primary);
+  --ink-muted: var(--tt-text-secondary);
+  --text-color: var(--tt-text-primary);
+  --text-color-muted: var(--tt-text-secondary);
+  --text-color-most-intense: #ffffff;
+  --text-color-less-intense: #c4c4c4;
+
+  --separator: var(--tt-border);
+  --divider: var(--tt-border);
+  --separator-color: var(--tt-border);
+  --divider-color: var(--tt-border);
+  --extra-border-color: var(--tt-border);
+  --brand: var(--tt-accent);
+  --focus-ring: var(--tt-accent);
+
+  --sidenav-bg: var(--tt-bg-sidebar);
+  --sidenav-bg-mobile: var(--tt-bg-sidebar);
+  --sidenav-hover-bg: var(--tt-bg-hover);
+  --sidenav-item-active-bg: var(--tt-bg-selected);
+  --sidenav-active-text: #ffffff;
+  --right-panel-bg: var(--tt-bg-inspector);
+  --right-panel-bg-mobile: var(--tt-bg-inspector);
+
+  --input-bg: var(--tt-bg-surface);
+  --input-bg-hover: #2d2d2d;
+  --input-border-color: var(--tt-border-strong);
+
+  --card-shadow: var(--tt-shadow-none);
+  --task-shadow: var(--tt-shadow-none);
+  --task-current-shadow: var(--tt-shadow-none);
+  --task-detail-shadow: var(--tt-shadow-none);
+
+  --task-c-bg: transparent;
+  --task-c-bg-done: transparent;
+  --task-c-current-bg: color-mix(in srgb, var(--tt-accent) 15%, var(--tt-bg-main));
+  --task-c-selected-bg: var(--tt-bg-selected);
+  --task-c-multi-selected-bg: var(--tt-bg-selected);
+  --sub-task-c-bg: rgba(255, 255, 255, 0.025);
+  --sub-task-c-bg-done: rgba(255, 255, 255, 0.015);
+  --sub-task-border-color: var(--tt-border);
+  --task-selected-edge: 2px solid var(--tt-accent);
+  --task-detail-bg: var(--tt-bg-surface);
+  --task-detail-bg-hover: var(--tt-bg-hover);
+  --select-hover-bg: var(--tt-bg-hover);
+  --schedule-event-bg: var(--tt-bg-surface);
+  --schedule-event-bg-in-side-panel: var(--tt-bg-surface);
+  --grid-color: var(--tt-border);
+}
+
+// ===============================
+// CUSTOM / BUILT-IN THEME BRIDGE
+// ===============================
+// When a built-in or user custom theme is selected (`body.isCustomTheme`), map
+// TickTick tokens from the theme's own surface, text, border, and accent variables
+// so views built on `--tt-*` (like Eisenhower Matrix, Inspector, Sidebar) follow
+// the active theme seamlessly.
+body.isCustomTheme {
+  --tt-bg-sidebar: var(--sidenav-bg, var(--bg-darker, var(--surface-0)));
+  --tt-bg-main: var(--bg, var(--surface-1));
+  --tt-bg-inspector: var(
+    --right-panel-bg,
+    var(--card-bg, var(--bg-slightly-lighter, var(--surface-2)))
+  );
+  --tt-bg-surface: var(--card-bg, var(--bg-lighter, var(--surface-2)));
+  --tt-bg-elevated: var(
+    --bg-lightest,
+    var(--bg-super-light, var(--card-bg, var(--surface-3)))
+  );
+  --tt-bg-hover: var(
+    --select-hover-bg,
+    var(--task-detail-bg-hover, rgba(var(--ink-on-channel), 0.06))
+  );
+  --tt-bg-active: rgba(var(--ink-on-channel), 0.11);
+  --tt-bg-selected: var(
+    --task-c-selected-bg,
+    color-mix(in srgb, var(--tt-accent) 16%, transparent)
+  );
+
+  --tt-border: var(--divider-color, var(--extra-border-color, var(--divider)));
+  --tt-border-strong: var(--extra-border-color, var(--separator));
+
+  --tt-text-primary: var(--text-color, var(--ink));
+  --tt-text-secondary: var(--text-color-muted, var(--ink-muted));
+  --tt-text-muted: color-mix(
+    in srgb,
+    var(--text-color-muted, var(--ink-muted)) 80%,
+    transparent
+  );
+
+  --tt-accent: var(--palette-primary-500, var(--c-primary));
+  --tt-accent-hover: color-mix(in srgb, var(--tt-accent) 85%, #ffffff);
+  --tt-accent-soft: color-mix(in srgb, var(--tt-accent) 16%, transparent);
+  --tt-accent-contrast: var(--palette-primary-contrast-500, #ffffff);
+
+  &.isDarkTheme {
+    --tt-q1-bg: color-mix(in srgb, var(--tt-q1-accent) 10%, var(--tt-bg-surface));
+    --tt-q2-bg: color-mix(in srgb, var(--tt-q2-accent) 10%, var(--tt-bg-surface));
+    --tt-q3-bg: color-mix(in srgb, var(--tt-q3-accent) 10%, var(--tt-bg-surface));
+    --tt-q4-bg: color-mix(in srgb, var(--tt-q4-accent) 10%, var(--tt-bg-surface));
+  }
+}
+
+// ===============================
+// GLOBAL TICKTICK CONTROLS & SURFACES
+// ===============================
+.mat-mdc-card {
+  box-shadow: var(--tt-shadow-none);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg-surface);
+}
+
+.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 30px;
+  border-radius: var(--tt-radius) !important;
+  color: var(--tt-text-secondary);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--tt-bg-hover);
+    color: var(--tt-text-primary);
+  }
+}
+
+.mat-mdc-button,
+.mat-mdc-outlined-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button {
+  --mdc-text-button-container-shape: var(--tt-radius);
+  --mdc-outlined-button-container-shape: var(--tt-radius);
+  --mdc-filled-button-container-shape: var(--tt-radius);
+  --mdc-protected-button-container-shape: var(--tt-radius);
+  --mdc-text-button-container-height: 32px;
+  --mdc-outlined-button-container-height: 32px;
+  --mdc-filled-button-container-height: 32px;
+  --mdc-protected-button-container-height: 32px;
+  border-radius: var(--tt-radius) !important;
+  box-shadow: var(--tt-shadow-none) !important;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.mat-mdc-outlined-button {
+  border-color: var(--tt-border-strong) !important;
+  background: var(--tt-bg-surface);
+}
+
+.mat-mdc-raised-button.mat-primary,
+.mat-mdc-unelevated-button.mat-primary {
+  background-color: var(--tt-accent) !important;
+  color: var(--tt-accent-contrast) !important;
+}
+
+.mat-mdc-menu-panel {
+  background: var(--tt-bg-elevated) !important;
+  border: 1px solid var(--tt-border-strong);
+  border-radius: var(--tt-radius-lg) !important;
+  box-shadow: var(--tt-shadow-popover) !important;
+  padding: 4px !important;
+
+  .mat-mdc-menu-item {
+    min-height: 34px !important;
+    border-radius: var(--tt-radius-sm);
+    font-size: var(--tt-font-title);
+    color: var(--tt-text-primary);
+
+    &:hover:not([disabled]) {
+      background: var(--tt-bg-hover) !important;
+    }
+
+    mat-icon {
+      color: var(--tt-text-secondary);
+      margin-right: 10px;
+    }
+  }
+}
+
+.mat-mdc-dialog-surface {
+  background: var(--tt-bg-elevated) !important;
+  border: 1px solid var(--tt-border-strong);
+  border-radius: var(--tt-radius-lg) !important;
+  box-shadow: var(--tt-shadow-popover) !important;
+  color: var(--tt-text-primary);
+}

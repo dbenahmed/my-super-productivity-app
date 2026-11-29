@@ -69,8 +69,14 @@ $cross-len: 15;
     stroke: currentColor;
     stroke-width: 2;
     fill: none;
-    opacity: 0.3;
+    opacity: 0.42;
     transition: opacity var(--transition-duration-m) var(--ani-standard-timing);
+
+    :host-context([data-priority='1']) &,
+    :host-context([data-priority='2']) &,
+    :host-context([data-priority='3']) & {
+      opacity: 0.9;
+    }
   }
 
   .done-check {

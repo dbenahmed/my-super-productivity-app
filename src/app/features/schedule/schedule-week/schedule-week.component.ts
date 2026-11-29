@@ -4,14 +4,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   HostListener,
   inject,
   input,
+  NgZone,
   OnDestroy,
   OnInit,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -20,8 +23,13 @@ import {
   ScheduleEvent,
 } from '../schedule.model';
 import { ScheduleTrayComponent } from '../schedule-tray/schedule-tray.component';
-import { CdkDragMove, CdkDragRelease, CdkDragStart } from '@angular/cdk/drag-drop';
-import { FH, SVEType } from '../schedule.const';
+import {
+  CdkDragMove,
+  CdkDragRelease,
+  CdkDragStart,
+  DragDropRegistry,
+} from '@angular/cdk/drag-drop';
+import { FH, SCHEDULE_TASK_MIN_DURATION_IN_MS, SVEType } from '../schedule.const';
 import { isDraggableSE } from '../map-schedule-data/is-schedule-types-type';
 import { throttle } from '../../../util/decorators';
 import { CreateTaskPlaceholderComponent } from '../create-task-placeholder/create-task-placeholder.component';
@@ -42,6 +50,9 @@ import { truncate } from '../../../util/truncate';
 import { LS } from '../../../core/persistence/storage-keys.const';
 import { CalendarEventActionsService } from '../../calendar-integration/calendar-event-actions.service';
 import { TaskCopy } from '../../tasks/task.model';
+import { ScheduleExternalDragService } from './schedule-external-drag.service';
+import { getWeekNumber } from '../../../util/get-week-number';
+import { Subscription } from 'rxjs';
 
 const D_HOURS = 24;
 const DEFAULT_ROW_HEIGHT_PX = 9;
@@ -88,6 +99,10 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
   private _dateTimeFormatService = inject(DateTimeFormatService);
   private _translateService = inject(TranslateService);
   private _calendarEventActions = inject(CalendarEventActionsService);
+  private _externalDragService = inject(ScheduleExternalDragService);
+  private _dragDropRegistry = inject(DragDropRegistry);
+  private _ngZone = inject(NgZone);
+  private _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   isInPanel = input<boolean>(false);
   isHorizontalScrollMode = input<boolean>(false);
@@ -143,6 +158,25 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
       const date = new Date(2000, 0, 1, hourIndex, 0, 0);
       return formatter.format(date);
     });
+  });
+
+  weekNumberLabel = computed(() => {
+    const days = this.daysToShow();
+    if (!days.length) {
+      return '';
+    }
+    const date = parseDbDateStr(days[0]);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return `W${getWeekNumber(date)}`;
+  });
+
+  currentTimeLabel = computed(() => {
+    if (this.currentTimeRow() === null) {
+      return '';
+    }
+    return this._dateTimeFormatService.formatTime(Date.now());
   });
 
   // Precompute the day-number ('d') and weekday ('EEE') header labels for each
@@ -356,6 +390,21 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private _currentAniTimeout: number | undefined;
   private _resizeObserver?: MutationObserver;
+  private _isTrackingExternalDrag = false;
+  private _pointerUpSub: Subscription | null = null;
+  private _activeExternalTask: TaskCopy | null = null;
+  private readonly _globalPointerEvents = ['mousemove', 'touchmove'] as const;
+
+  constructor() {
+    effect(() => {
+      const task = this._externalDragService.activeTask();
+      const canHandle = !!task && !this.isInPanel();
+      untracked(() => {
+        this._activeExternalTask = canHandle ? task : null;
+        this._toggleExternalDragTracking(canHandle);
+      });
+    });
+  }
 
   ngOnInit(): void {
     const workStartEnd = this.workStartEnd();
@@ -386,8 +435,170 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
       this._resizeObserver.disconnect();
       this._resizeObserver = undefined;
     }
+    this._toggleExternalDragTracking(false);
+    this._pointerUpSub?.unsubscribe();
+    this._pointerUpSub = null;
     this.isAnyEventResizing.set(false);
     this._service.destroy();
+  }
+
+  private _toggleExternalDragTracking(enable: boolean): void {
+    if (enable === this._isTrackingExternalDrag) {
+      return;
+    }
+    this._isTrackingExternalDrag = enable;
+    for (const eventName of this._globalPointerEvents) {
+      if (enable) {
+        document.addEventListener(eventName, this._onExternalDragMove, {
+          capture: true,
+          passive: true,
+        });
+      } else {
+        document.removeEventListener(eventName, this._onExternalDragMove, {
+          capture: true,
+        });
+      }
+    }
+    if (enable && !this._pointerUpSub) {
+      this._pointerUpSub = this._dragDropRegistry.pointerUp.subscribe((ev) => {
+        this._ngZone.run(() => this._handleExternalPointerUp(ev));
+      });
+    } else if (!enable) {
+      this._pointerUpSub?.unsubscribe();
+      this._pointerUpSub = null;
+      this._service.hideExternalPreview();
+    }
+  }
+
+  private _extractPointer(
+    event: MouseEvent | TouchEvent | PointerEvent,
+  ): { x: number; y: number } | null {
+    if ('clientX' in event) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    if ('changedTouches' in event && event.changedTouches?.length) {
+      return { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY };
+    }
+    if ('touches' in event && event.touches?.length) {
+      return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }
+    return null;
+  }
+
+  private _findTrayDayUnderPointer(x: number, y: number): string | null {
+    const hostEl = this._elRef.nativeElement;
+    const els = document.elementsFromPoint(x, y);
+    for (const el of els) {
+      if (!(el instanceof HTMLElement) || !hostEl.contains(el)) {
+        continue;
+      }
+      const trayEl = el.hasAttribute('data-tray-day')
+        ? el
+        : el.closest<HTMLElement>('[data-tray-day]');
+      if (trayEl && hostEl.contains(trayEl)) {
+        return trayEl.getAttribute('data-tray-day');
+      }
+    }
+    return null;
+  }
+
+  private _isPointerOverActiveGrid(x: number, y: number): boolean {
+    const hostEl = this._elRef.nativeElement;
+    if (hostEl.closest('[inert]') || hostEl.offsetParent === null) {
+      return false;
+    }
+    const gridEl = this.gridContainer().nativeElement as HTMLElement;
+    const rect = gridEl.getBoundingClientRect();
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      return false;
+    }
+    const topInteractive = document
+      .elementsFromPoint(x, y)
+      .find(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement &&
+          !el.classList.contains('cdk-drag-preview') &&
+          !el.closest('.cdk-drag-preview') &&
+          !el.classList.contains('custom-drag-preview'),
+      );
+    return !!topInteractive && gridEl.contains(topInteractive);
+  }
+
+  private _onExternalDragMove = (ev: MouseEvent | TouchEvent): void => {
+    const task = this._activeExternalTask ?? this._externalDragService.activeTask();
+    const pointer = this._extractPointer(ev);
+    if (!task || !pointer || this._elRef.nativeElement.closest('[inert]')) {
+      return;
+    }
+
+    const trayDay = this._findTrayDayUnderPointer(pointer.x, pointer.y);
+    if (trayDay) {
+      this._ngZone.run(() => this._service.setExternalTrayHover(trayDay));
+      return;
+    }
+
+    if (!this._isPointerOverActiveGrid(pointer.x, pointer.y)) {
+      this._ngZone.run(() => this._service.hideExternalPreview());
+      return;
+    }
+
+    const timeEstimate = task.timeEstimate || SCHEDULE_TASK_MIN_DURATION_IN_MS;
+    const scheduleEvent: ScheduleEvent = {
+      id: task.id,
+      type: SVEType.Task,
+      style: '',
+      startHours: 0,
+      timeLeftInHours:
+        Math.max(timeEstimate, SCHEDULE_TASK_MIN_DURATION_IN_MS) / (60 * 60 * 1000),
+      data: task,
+    };
+
+    this._ngZone.run(() => {
+      this._service.previewExternalTaskAtPointer(scheduleEvent, pointer);
+    });
+  };
+
+  private _handleExternalPointerUp(event: MouseEvent | TouchEvent | PointerEvent): void {
+    const task = this._activeExternalTask ?? this._externalDragService.activeTask();
+    if (!task || this.isInPanel() || this._elRef.nativeElement.closest('[inert]')) {
+      return;
+    }
+
+    const pointer = this._extractPointer(event);
+    const trayDay =
+      this.dragOverTrayDay() ||
+      (pointer ? this._findTrayDayUnderPointer(pointer.x, pointer.y) : null);
+
+    if (trayDay) {
+      this._service.dropExternalTaskOnTray(task, trayDay);
+      this._externalDragService.setCancelNextDrop(true);
+      this._externalDragService.setActiveTask(null);
+      return;
+    }
+
+    if (pointer && this._isPointerOverActiveGrid(pointer.x, pointer.y)) {
+      const timeEstimate = task.timeEstimate || SCHEDULE_TASK_MIN_DURATION_IN_MS;
+      const scheduleEvent: ScheduleEvent = {
+        id: task.id,
+        type: SVEType.Task,
+        style: '',
+        startHours: 0,
+        timeLeftInHours:
+          Math.max(timeEstimate, SCHEDULE_TASK_MIN_DURATION_IN_MS) / (60 * 60 * 1000),
+        data: task,
+      };
+      const scheduleTime =
+        this._service.getLastCalculatedTimestamp() ??
+        this._service.previewExternalTaskAtPointer(scheduleEvent, pointer);
+      if (scheduleTime != null) {
+        this._service.dropExternalTaskAtTime(task, scheduleTime);
+        this._externalDragService.setCancelNextDrop(true);
+        this._externalDragService.setActiveTask(null);
+        return;
+      }
+    }
+
+    this._service.hideExternalPreview();
   }
 
   @HostListener('wheel', ['$event'])

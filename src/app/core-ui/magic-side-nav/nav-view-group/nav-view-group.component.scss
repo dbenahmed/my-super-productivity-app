@@ -1,5 +1,12 @@
 // Rows sit under the section header like the Projects and Tags rows (one
 // indent step, none in the compact rail).
+.nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 3px 0 6px 0;
+}
+
 .view-row.is-indented {
   padding-left: var(--s2);
 }

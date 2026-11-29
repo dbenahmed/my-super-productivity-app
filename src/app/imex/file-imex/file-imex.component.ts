@@ -3,13 +3,14 @@ import {
   Component,
   ElementRef,
   inject,
+  signal,
   viewChild,
   OnInit,
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackService } from '../../core/snack/snack.service';
-import { download } from '../../util/download';
+import { download, downloadBlob } from '../../util/download';
 import {
   BACKUP_FILENAME_PREFIX,
   BACKUP_FILENAME_PREFIX_ANONYMIZED,
@@ -27,7 +28,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AppDataComplete } from '../../op-log/model/model-config';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
+import { IS_ELECTRON } from '../../app.constants';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
+import { FullBackupBundleService } from './full-backup-bundle.service';
+import { isZipBuffer } from './zip-archive.util';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
 import { first } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
@@ -72,12 +76,26 @@ export class FileImexComponent implements OnInit {
   private _http = inject(HttpClient);
   private _importEncryptionHandler = inject(ImportEncryptionHandlerService);
   private _pluginService = inject(PluginService);
+  private _fullBackupBundle = inject(FullBackupBundleService);
 
   readonly fileInputRef = viewChild<ElementRef>('fileInput');
   T: typeof T = T;
+  readonly IS_ELECTRON = IS_ELECTRON;
   readonly IS_NATIVE_PLATFORM = IS_NATIVE_PLATFORM;
+  readonly isBuildingBundle = signal(false);
+  readonly dataFolderInfo = signal<{
+    currentDir: string;
+    defaultDir: string;
+    isCustom: boolean;
+    isCliOverride: boolean;
+    backupDir: string;
+    clipboardImagesDir: string;
+  } | null>(null);
 
   ngOnInit(): void {
+    if (IS_ELECTRON) {
+      void this._refreshDataFolderInfo();
+    }
     this._activatedRoute.queryParams.pipe(first()).subscribe((params) => {
       const importUrlParam = params['importFromUrl'];
       if (importUrlParam) {
@@ -128,22 +146,39 @@ export class FileImexComponent implements OnInit {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const textData = reader.result as string;
-      await this._processAndImportData(textData);
-
-      const fileInputRef = this.fileInputRef();
-      if (!fileInputRef) {
-        throw new Error('No file input Ref element');
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      if (file.name.toLowerCase().endsWith('.zip') || isZipBuffer(bytes)) {
+        const bundle = await this._fullBackupBundle.parseFullBackupZip(buffer);
+        const imported = await this._processAndImportData(bundle.appDataJson, true);
+        if (imported) {
+          const extras = await this._fullBackupBundle.restoreBundleExtras(bundle);
+          this._snackService.open({
+            type: 'SUCCESS',
+            msg: `Full backup restored (${extras.restoredImages} images, ${extras.restoredThemes} themes, ${extras.restoredPrefs} preferences)`,
+            isSkipTranslate: true,
+          });
+          await this._router.navigate([`tag/${TODAY_TAG.id}/tasks`]);
+        }
+      } else {
+        const textData = new TextDecoder().decode(bytes);
+        await this._processAndImportData(textData);
       }
-
-      // clear input
-      fileInputRef.nativeElement.value = '';
-      fileInputRef.nativeElement.type = 'text';
-      fileInputRef.nativeElement.type = 'file';
-    };
-    reader.readAsText(file);
+    } catch (e) {
+      Log.err('Failed to read backup file', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg: T.FILE_IMEX.S_ERR_INVALID_DATA,
+      });
+    } finally {
+      const fileInputRef = this.fileInputRef();
+      if (fileInputRef) {
+        fileInputRef.nativeElement.value = '';
+        fileInputRef.nativeElement.type = 'text';
+        fileInputRef.nativeElement.type = 'file';
+      }
+    }
   }
 
   async importFromUrlHandler(url: string): Promise<void> {
@@ -184,7 +219,10 @@ export class FileImexComponent implements OnInit {
       });
   }
 
-  private async _processAndImportData(dataString: string): Promise<void> {
+  private async _processAndImportData(
+    dataString: string,
+    skipNavigate = false,
+  ): Promise<boolean> {
     let data: AppDataComplete | undefined;
     let oldData: unknown; // For V1 legacy data format check
 
@@ -192,12 +230,12 @@ export class FileImexComponent implements OnInit {
       data = oldData = JSON.parse(dataString);
     } catch (e) {
       this._snackService.open({ type: 'ERROR', msg: T.FILE_IMEX.S_ERR_INVALID_DATA });
-      return; // Exit if JSON parsing fails
+      return false; // Exit if JSON parsing fails
     }
 
     if (!data || !oldData) {
       this._snackService.open({ type: 'ERROR', msg: T.FILE_IMEX.S_ERR_INVALID_DATA });
-      return; // Exit if data is falsy
+      return false; // Exit if data is falsy
     }
 
     // V1 data check (as in original handleFileInput)
@@ -207,7 +245,7 @@ export class FileImexComponent implements OnInit {
       alertDialog('V1 Data. Migration not supported any more.');
       // Potentially also use snackService here or log an error.
       // For now, keeping alert as per original logic.
-      return;
+      return false;
     }
 
     try {
@@ -235,7 +273,7 @@ export class FileImexComponent implements OnInit {
         if (!result?.confirmed) {
           // User cancelled - don't import
           Log.normal('Import cancelled by user due to encryption state change warning');
-          return;
+          return false;
         }
       }
 
@@ -263,7 +301,10 @@ export class FileImexComponent implements OnInit {
         // Don't fail the import, just warn - the next sync will handle it
       }
 
-      await this._router.navigate([`tag/${TODAY_TAG.id}/tasks`]);
+      if (!skipNavigate) {
+        await this._router.navigate([`tag/${TODAY_TAG.id}/tasks`]);
+      }
+      return true;
     } catch (e) {
       Log.err('Import process failed', e);
 
@@ -284,6 +325,94 @@ export class FileImexComponent implements OnInit {
           msg: T.FILE_IMEX.S_ERR_IMPORT_FAILED,
         });
       }
+      return false;
+    }
+  }
+
+  async downloadFullBackupZip(): Promise<void> {
+    if (this.isBuildingBundle()) return;
+    this.isBuildingBundle.set(true);
+    try {
+      const { fileName, blob, counts } =
+        await this._fullBackupBundle.buildFullBackupZip();
+      const result = await downloadBlob(fileName, blob);
+      if (!result.wasCanceled) {
+        this._snackService.open({
+          type: 'SUCCESS',
+          msg: result.path
+            ? `Full backup saved to: ${result.path}`
+            : `Full backup created (${counts.clipboardImages} images, ${counts.themes} themes)`,
+          isSkipTranslate: true,
+        });
+      }
+    } catch (e) {
+      Log.err('Failed to build full backup bundle', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg: 'Failed to create full backup archive',
+        isSkipTranslate: true,
+      });
+    } finally {
+      this.isBuildingBundle.set(false);
+    }
+  }
+
+  async chooseDataFolder(copyExistingData: boolean): Promise<void> {
+    if (!IS_ELECTRON || this.dataFolderInfo()?.isCliOverride) return;
+    try {
+      const currentDir = this.dataFolderInfo()?.currentDir;
+      const picked = await window.ea.showOpenDialog({
+        properties: ['openDirectory', 'createDirectory'],
+        title: copyExistingData
+          ? 'Choose folder to copy & store all app data'
+          : 'Choose existing data folder',
+        defaultPath: currentDir,
+      });
+      const targetDir = picked?.[0];
+      if (!targetDir) return;
+
+      await window.ea.setDataFolder({ dirPath: targetDir, copyExistingData });
+      window.ea.relaunch();
+      window.ea.exit(0);
+    } catch (e) {
+      Log.err('Failed to change data folder', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg: e instanceof Error ? e.message : 'Failed to update data folder',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  async resetDataFolder(): Promise<void> {
+    if (!IS_ELECTRON || this.dataFolderInfo()?.isCliOverride) return;
+    try {
+      await window.ea.setDataFolder({ dirPath: null, copyExistingData: true });
+      window.ea.relaunch();
+      window.ea.exit(0);
+    } catch (e) {
+      Log.err('Failed to reset data folder', e);
+      this._snackService.open({
+        type: 'ERROR',
+        msg: 'Failed to reset data folder',
+        isSkipTranslate: true,
+      });
+    }
+  }
+
+  openCurrentDataFolder(): void {
+    const dir = this.dataFolderInfo()?.currentDir;
+    if (IS_ELECTRON && dir) {
+      window.ea.openPath(dir);
+    }
+  }
+
+  private async _refreshDataFolderInfo(): Promise<void> {
+    try {
+      const info = await window.ea.getDataFolderInfo();
+      this.dataFolderInfo.set(info);
+    } catch (e) {
+      Log.warn('Could not load data folder info', e);
     }
   }
 

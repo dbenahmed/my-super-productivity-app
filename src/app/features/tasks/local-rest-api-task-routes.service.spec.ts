@@ -3029,6 +3029,55 @@ describe('LocalRestApiTaskRoutesService', () => {
       });
     });
   });
+  describe('priority field', () => {
+    it('should forward priority on POST /tasks', async () => {
+      const createdTask = createMockTask('new-task-id', { priority: 3 });
+      Object.defineProperty(taskServiceMock, 'getByIdOnce$', {
+        get: () => () => of(createdTask),
+      });
+
+      const response = await sendRequestAndWait(
+        createRequest('POST', '/tasks', { body: { title: 'Urgent item', priority: 3 } }),
+      );
+
+      expect(response.status).toBe(201);
+      expect(taskServiceMock.add).toHaveBeenCalledWith(
+        'Urgent item',
+        false,
+        jasmine.objectContaining({ priority: 3 }),
+      );
+    });
+
+    it('should update and clear priority on PATCH /tasks/:id', async () => {
+      const existingTask = createMockTask('task-1', { priority: 2 });
+      Object.defineProperty(taskServiceMock, 'getByIdOnce$', {
+        get: () => () => of(existingTask),
+      });
+
+      const setResp = await sendRequestAndWait(
+        createRequest('PATCH', '/tasks/task-1', { body: { priority: 1 } }),
+      );
+      expect(setResp.status).toBe(200);
+      expect(taskServiceMock.update).toHaveBeenCalledWith('task-1', { priority: 1 });
+
+      const clearResp = await sendRequestAndWait(
+        createRequest('PATCH', '/tasks/task-1', { body: { priority: null } }),
+      );
+      expect(clearResp.status).toBe(200);
+      expect(taskServiceMock.update).toHaveBeenCalledWith('task-1', { priority: null });
+    });
+
+    it('should reject invalid priority values with 400 INVALID_INPUT', async () => {
+      const response = await sendRequestAndWait(
+        createRequest('PATCH', '/tasks/task-1', { body: { priority: 4 } }),
+      );
+
+      expect(response.status).toBe(400);
+      expect((response.body as any).error.code).toBe('INVALID_INPUT');
+      expect(taskServiceMock.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('route ownership', () => {
     it('should leave requests outside its routes to the other route providers', async () => {
       for (const [method, path] of [

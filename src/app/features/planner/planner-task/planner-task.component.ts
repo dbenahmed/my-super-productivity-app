@@ -71,6 +71,9 @@ import { TODAY_TAG } from '../../tag/tag.const';
 import { ADD_TASK_INLINE_BTN_SELECTOR } from '../add-task-inline/add-task-inline.const';
 import { getNextPlannerAddButton } from '../get-next-planner-add-button';
 import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
+import { getDurationTier } from '../../tasks/task-list/task-list-ui-control.service';
+import { getTaskPriority } from '../../tasks/task-priority.const';
+import { AiHandoffService } from '../../tasks/ai-handoff.service';
 
 @Component({
   selector: 'planner-task',
@@ -94,6 +97,7 @@ import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state
   host: {
     // Planner and Boards opt in; other hosts keep their existing behavior.
     '[attr.data-task-id]': 'focusable() ? task().id : null',
+    '[attr.data-priority]': 'priorityLevel()',
     '[attr.data-task-selectable]': 'focusable() ? "true" : null',
     '[attr.tabindex]': 'focusable() ? "0" : null',
     '[class.isDone]': 'task().isDone',
@@ -117,6 +121,7 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
   private _store = inject(Store);
   private _dateService = inject(DateService);
   private _dateAdapter = inject(DateAdapter);
+  private _aiHandoffService = inject(AiHandoffService);
   private _isTaskDeleteTriggered = false;
   private _isDestroyed = false;
   private _completionFocusFallback?: {
@@ -137,6 +142,10 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
   // Containers opt in explicitly; TASK_CARD_LIST supplies board-specific movement.
   readonly focusable = input<boolean>(false);
   readonly isWontDo = computed<boolean>(() => isWontDoTask(this.task()));
+  readonly priorityLevel = computed(() => getTaskPriority(this.task().priority));
+  readonly isWaitingOnAi = computed<boolean>(() =>
+    this._aiHandoffService.isWaitingOnAi(this.task()),
+  );
 
   readonly isMultiSelected = computed(() =>
     this.focusable() ? this._multiSelect.selectedIds().has(this.task().id) : false,
@@ -163,6 +172,7 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly isCurrent = computed<boolean>(
     () => this.task().id === this._taskService.currentTaskId(),
   );
+  readonly durationTier = computed(() => getDurationTier(this.task().timeEstimate));
 
   @HostListener('contextmenu', ['$event'])
   onContextMenu(event: MouseEvent): void {

@@ -88,6 +88,15 @@
       }
     }
   </span>
+  @if (
+    !isMonthView() &&
+    !isSplitContinued() &&
+    !isSplitContinuedLast() &&
+    durationMs() > 0 &&
+    se().type !== SVEType.LunchBreak
+  ) {
+    <span class="tt-event-duration tabular-nums">{{ durationMs() | msToString }}</span>
+  }
 </div>
 
 @if (task()) {

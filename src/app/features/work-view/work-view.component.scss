@@ -35,8 +35,10 @@ h2 {
   position: relative;
   min-height: var(--bar-height-small);
   display: flex;
+  flex-direction: column;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
+  gap: var(--tt-space-2);
   @include mq(xs) {
     padding-top: var(--s2);
     padding-bottom: var(--s2);
@@ -404,4 +406,12 @@ collapsible.is-group {
 
 .inline-add-task-bar {
   margin: var(--s);
+}
+
+.tt-ai-waiting-drawer {
+  margin-top: var(--tt-space-3);
+  padding: var(--tt-space-2) var(--tt-space-3);
+  border: 1px solid var(--tt-ai-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-ai-bg);
 }

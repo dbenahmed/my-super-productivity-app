@@ -30,7 +30,7 @@
     margin-top: auto;
     margin-bottom: auto;
     height: 100% !important;
-    min-height: 40px;
+    min-height: 36px;
     border-radius: var(--card-border-radius);
 
     ::ng-deep {
@@ -173,6 +173,28 @@ task-priority-indicator {
     display: none;
   }
 
+  &[data-duration-tier] .time {
+    padding: 2px 7px;
+    border-radius: var(--tt-radius-pill);
+    font-size: var(--tt-font-meta);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &[data-duration-tier='quick'] .time {
+    background: var(--tt-duration-quick-bg);
+    color: var(--tt-duration-quick-fg);
+  }
+
+  &[data-duration-tier='medium'] .time {
+    background: var(--tt-duration-medium-bg);
+    color: var(--tt-duration-medium-fg);
+  }
+
+  &[data-duration-tier='deep'] .time {
+    background: var(--tt-duration-deep-bg);
+    color: var(--tt-duration-deep-fg);
+  }
+
   .time {
     font-variant-numeric: tabular-nums;
     display: flex;
@@ -312,10 +334,26 @@ progress-bar {
 }
 
 done-toggle {
-  --done-toggle-size: 40px;
+  --done-toggle-size: 32px;
 
-  margin-left: var(--s);
-  margin-right: 0;
+  @include touchOnlyDevice {
+    --done-toggle-size: 40px;
+  }
+
+  margin-left: 6px;
+  margin-right: 2px;
+
+  :host[data-priority='3'] & {
+    color: var(--tt-priority-high);
+  }
+
+  :host[data-priority='2'] & {
+    color: var(--tt-priority-medium);
+  }
+
+  :host[data-priority='1'] & {
+    color: var(--tt-priority-low);
+  }
 }
 
 //
@@ -542,4 +580,28 @@ done-toggle {
   display: inline-block;
   vertical-align: middle;
   margin-right: var(--s-half);
+}
+
+.tt-task-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: var(--tt-radius-pill);
+  border: 1px solid var(--tt-ai-border);
+  background: var(--tt-ai-bg);
+  color: var(--tt-ai-fg);
+  font-size: var(--tt-font-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  flex-shrink: 0;
+
+  mat-icon {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+    line-height: 12px;
+  }
 }

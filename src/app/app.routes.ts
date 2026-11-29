@@ -82,6 +82,13 @@ export const APP_ROUTES: Routes = [
     canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
   },
   {
+    path: 'eisenhower',
+    loadComponent: () =>
+      import('./routes/pages.routes').then((m) => m.EisenhowerMatrixComponent),
+    data: { page: 'eisenhower' },
+    canActivate: [FocusOverlayOpenGuard],
+  },
+  {
     path: 'boards',
     loadComponent: () => import('./routes/pages.routes').then((m) => m.BoardsComponent),
     data: {

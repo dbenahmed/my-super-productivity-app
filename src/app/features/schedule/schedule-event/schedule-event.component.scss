@@ -11,7 +11,7 @@
   --margin-left: 4px;
   --offset: 20px;
   --offset-short-event: 15px;
-  --standard-border-radius: 6px;
+  --standard-border-radius: var(--tt-radius);
 
   border-radius: var(--standard-border-radius);
   margin: 0 var(--margin-right) var(--margin-bottom) var(--margin-left);
@@ -21,10 +21,16 @@
   min-height: 20px;
   display: flex;
   align-items: flex-start;
-  border: 1px solid var(--separator-color);
-  border-left: 3px solid var(--project-color, var(--separator-color));
-  background: var(--schedule-event-bg);
-  color: var(--text-color);
+  border: 1px solid
+    color-mix(in srgb, var(--project-color, var(--tt-accent)) 36%, var(--tt-border));
+  border-left: 3px solid var(--project-color, var(--tt-accent));
+  background: color-mix(
+    in srgb,
+    var(--project-color, var(--tt-accent)) 16%,
+    var(--tt-bg-main)
+  );
+  color: var(--tt-text-primary);
+  box-shadow: var(--tt-shadow-none);
   position: relative;
   z-index: 2;
   user-select: none;
@@ -32,6 +38,43 @@
   // has to be for after elements
   overflow: visible !important;
   min-width: 0;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+
+  &:not(.cdk-drag-dragging):not(.LunchBreak):hover {
+    z-index: 10 !important;
+    background: color-mix(
+      in srgb,
+      var(--project-color, var(--tt-accent)) 26%,
+      var(--tt-bg-main)
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--project-color, var(--tt-accent)) 58%,
+      var(--tt-border-strong)
+    );
+  }
+
+  &.is-overlapping {
+    --margin-left: 1px;
+    --margin-right: 1px;
+  }
+
+  &.is-crowded-overlap {
+    .ico-wrapper {
+      display: none;
+    }
+
+    .title {
+      padding: 3px 4px;
+      font-size: var(--tt-font-meta);
+    }
+
+    .tt-event-duration {
+      display: none;
+    }
+  }
 
   // Ensure resize handle has space and is clickable
   &.resizable {
@@ -332,7 +375,11 @@
   --title-padding-y: 6px;
   --title-line-height: 1.4em;
 
-  font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: var(--tt-font-title);
   flex: 1 1 auto;
   min-width: 0;
   padding: var(--title-padding-y) 6px;
@@ -392,6 +439,17 @@
     cursor: pointer;
     position: relative;
     z-index: 4;
+  }
+
+  .tt-event-duration {
+    flex-shrink: 0;
+    padding: 1px 5px;
+    border-radius: var(--tt-radius-pill);
+    background: var(--tt-bg-surface);
+    color: var(--tt-text-secondary);
+    font-size: var(--tt-font-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.3;
   }
 }
 

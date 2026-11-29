@@ -34,18 +34,31 @@ export const initSystemIpc = (): void => {
     () => app.isEmojiPanelSupported() && app.showEmojiPanel(),
   );
 
-  ipcMain.handle(IPC.SAVE_FILE_DIALOG, async (ev, { filename, data }) => {
+  ipcMain.handle(IPC.SAVE_FILE_DIALOG, async (ev, { filename, data, encoding }) => {
+    const isZip = filename.toLowerCase().endsWith('.zip');
     const result = await dialog.showSaveDialog(getWin(), {
       defaultPath: filename,
-      filters: [
-        { name: 'JSON Files', extensions: ['json'] },
-        { name: 'All Files', extensions: ['*'] },
-      ],
+      filters: isZip
+        ? [
+            { name: 'ZIP Archives', extensions: ['zip'] },
+            { name: 'All Files', extensions: ['*'] },
+          ]
+        : [
+            { name: 'JSON Files', extensions: ['json'] },
+            { name: 'All Files', extensions: ['*'] },
+          ],
     });
 
     if (!result.canceled && result.filePath) {
       const fs = await import('fs');
-      await fs.promises.writeFile(result.filePath, data, 'utf-8');
+      if (encoding === 'base64') {
+        await fs.promises.writeFile(
+          result.filePath,
+          new Uint8Array(Buffer.from(data, 'base64')),
+        );
+      } else {
+        await fs.promises.writeFile(result.filePath, data, 'utf-8');
+      }
       return { success: true, path: result.filePath };
     }
     return { success: false };

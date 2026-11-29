@@ -86,6 +86,9 @@
               }
             </div>
           }
+          @if (isOnTodayList()) {
+            <daily-capacity-bar [tasks]="undoneTasks()"></daily-capacity-bar>
+          }
         </header>
       }
 
@@ -105,6 +108,15 @@
           [attr.tabindex]="teamOverview() ? -1 : null"
           [attr.aria-label]="teamOverview() ? (T.MH.TASK_LIST | translate) : null"
         >
+          @if (!teamOverview()) {
+            @if (isOnTodayList()) {
+              <daily-habits-strip [habitTasks]="dailyHabitTasks()"></daily-habits-strip>
+            }
+            <quick-add-bar></quick-add-bar>
+            @if (activeFocusUndoneTasks().length) {
+              <task-list-toolbar [tasks]="activeFocusUndoneTasks()"></task-list-toolbar>
+            }
+          }
           @if (teamOverview(); as team) {
             @let actions = teamPool()?.actionsMenu() ?? null;
             @let canAdd = team.canEditTeamTasks && !onlyMine();
@@ -224,7 +236,7 @@
                _expandCollapsedContainerFor(): the search reveal has to open
                whichever container holds the target, and it mirrors these
                conditions to know which ones are on screen. (#8780) -->
-          @if (customizedUndoneTasks(); as customized) {
+          @if (displayedUndoneTasks(); as customized) {
             @if (customized.groups) {
               @for (group of customized.groups; track group.key) {
                 <collapsible
@@ -267,6 +279,7 @@
                   }
                   <task-list
                     [tasks]="group.tasks"
+                    [isSortingDisabled]="taskListUiControl.isActiveSortOrFilter()"
                     listId="PARENT"
                     listModelId="UNDONE"
                     [groupTagId]="group.tagId"
@@ -285,6 +298,7 @@
                 <div class="no-section">
                   <task-list
                     [tasks]="bySection.noSection"
+                    [isSortingDisabled]="taskListUiControl.isActiveSortOrFilter()"
                     [listId]="'PARENT'"
                     [listModelId]="'UNDONE'"
                     [noTasksMsg]="
@@ -359,6 +373,7 @@
                       }
                       <task-list
                         [tasks]="bySection.dict[section.id]"
+                        [isSortingDisabled]="taskListUiControl.isActiveSortOrFilter()"
                         [listId]="'PARENT'"
                         [listModelId]="section.id"
                       ></task-list>
@@ -370,6 +385,7 @@
               <task-list
                 class="tour-undoneList"
                 [tasks]="customized.list"
+                [isSortingDisabled]="taskListUiControl.isActiveSortOrFilter()"
                 listId="PARENT"
                 listModelId="UNDONE"
               ></task-list>
@@ -535,6 +551,30 @@
                     }
                   </div>
                 }
+              </collapsible>
+            </div>
+          }
+
+          @if (aiWaitingTasks().length) {
+            <div
+              @expand
+              class="collapsible-section tt-ai-waiting-drawer"
+              data-testid="ai-waiting-drawer"
+            >
+              <collapsible
+                class="task-section"
+                [title]="'Waiting on AI (' + aiWaitingTasks().length + ')'"
+                [isExpanded]="!isAiWaitingHidden()"
+                (isExpandedChange)="isAiWaitingHidden.set(!$event)"
+                [isIconBefore]="true"
+                [isGroup]="true"
+              >
+                <task-list
+                  [tasks]="aiWaitingTasks()"
+                  [isSortingDisabled]="true"
+                  listId="PARENT"
+                  listModelId="UNDONE"
+                ></task-list>
               </collapsible>
             </div>
           }

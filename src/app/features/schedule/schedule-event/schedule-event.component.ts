@@ -46,6 +46,7 @@ import { FH } from '../schedule.const';
 import { CalendarEventActionsService } from '../../calendar-integration/calendar-event-actions.service';
 import { isTouchActive } from '../../../util/input-intent';
 import { isLinkTarget } from '../../../util/dom-element';
+import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
@@ -68,6 +69,7 @@ const REPEAT_PROJECTION_TYPES: ReadonlySet<SVEType> = new Set([
     MatMenuItem,
     MatMenuTrigger,
     MatTooltip,
+    MsToStringPipe,
   ],
   templateUrl: './schedule-event.component.html',
   styleUrl: './schedule-event.component.scss',
@@ -175,6 +177,14 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
     );
   });
 
+  readonly durationMs = computed(() => {
+    const evt = this.se();
+    if (evt.timeLeftInHours > 0) {
+      return Math.round(evt.timeLeftInHours * 60 * 60 * 1000);
+    }
+    return this.task()?.timeEstimate ?? 0;
+  });
+
   readonly beyondBudgetTooltip = this._translateService.instant(
     T.F.SCHEDULE.EXCESS_TASK_TOOLTIP,
   );
@@ -272,6 +282,13 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
 
     if (evt.isBeyondBudget) {
       addClass += ' is-beyond-budget';
+    }
+
+    if (evt.overlap && evt.overlap.count > 1) {
+      addClass += ' is-overlapping';
+      if (evt.overlap.count >= 3) {
+        addClass += ' is-crowded-overlap';
+      }
     }
 
     return evt.type + '  ' + addClass;

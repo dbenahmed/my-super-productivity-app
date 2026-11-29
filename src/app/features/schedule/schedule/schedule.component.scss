@@ -4,15 +4,30 @@
 :host {
   --nr-of-days: 5;
   --nr-of-weeks: 6;
-  background: transparent;
+  background: var(--tt-bg-main);
   display: flex;
   flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.schedule-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.arrange-backdrop {
+  display: none;
 }
 
 // we need this to prevent problems with route ani and scroll behavior
 .scroll-wrapper {
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  width: 100%;
   overflow-y: scroll;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -62,20 +77,22 @@
 .schedule-nav-controls {
   display: flex;
   align-items: center;
-  gap: var(--s);
-  min-height: 48px;
-  color: var(--text-color);
-  background: transparent;
-  padding-right: $schedule-header-scrollbar-padding;
-  @include extraBorder('-top');
-  @include extraBorder('-bottom');
+  justify-content: space-between;
+  gap: var(--tt-space-2);
+  height: var(--tt-header-height);
+  min-height: var(--tt-header-height);
+  color: var(--tt-text-primary);
+  background: var(--tt-bg-main);
+  padding: 0 var(--tt-space-3);
+  border-bottom: 1px solid var(--tt-border);
+  box-sizing: border-box;
 
   .title {
-    margin-left: auto;
-    padding-right: var(--s);
+    margin-left: 0;
+    margin-right: auto;
     font-weight: 600;
-    font-size: 18px;
-    text-align: right;
+    font-size: 16px;
+    text-align: left;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -85,48 +102,162 @@
     }
   }
 
-  button {
+  .schedule-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tt-space-2);
     flex-shrink: 0;
   }
 
-  mat-icon {
+  .tt-cal-action-btn {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--tt-border-strong);
+    border-radius: var(--tt-radius);
+    background: var(--tt-bg-surface);
+    color: var(--tt-text-secondary);
     flex-shrink: 0;
+
+    mat-icon {
+      font-size: 17px;
+      width: 17px;
+      height: 17px;
+      line-height: 17px;
+    }
+
+    &:hover {
+      background: var(--tt-bg-hover);
+      color: var(--tt-text-primary);
+    }
+
+    &.is-active {
+      background: var(--tt-accent-soft);
+      border-color: var(--tt-accent);
+      color: var(--tt-accent);
+    }
   }
 
   .date-nav-group {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    height: 30px;
+    border-radius: var(--tt-radius);
+    border: 1px solid var(--tt-border-strong);
+    background: var(--tt-bg-surface);
+    overflow: hidden;
+  }
+
+  .date-nav-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--tt-text-secondary);
+    height: 100%;
+    padding: 0 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: var(--tt-font-meta);
+    font-weight: 500;
+    cursor: pointer;
+
+    mat-icon {
+      font-size: 17px;
+      width: 17px;
+      height: 17px;
+      line-height: 17px;
+    }
+
+    &.today-btn {
+      padding: 0 10px;
+      color: var(--tt-text-primary);
+      border-left: 1px solid var(--tt-border-strong);
+      border-right: 1px solid var(--tt-border-strong);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--tt-bg-hover);
+      color: var(--tt-text-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
   }
 
   .time-view-selector {
-    display: flex;
-    margin-left: var(--s);
-    border-radius: var(--card-border-radius);
+    display: inline-flex;
+    height: 30px;
+    border-radius: var(--tt-radius);
     overflow: hidden;
-    border: 1px solid var(--extra-border-color);
-    background: var(--bg-lighter);
+    border: 1px solid var(--tt-border-strong);
+    background: var(--tt-bg-surface);
   }
 
   .time-view-btn {
-    border: none;
+    appearance: none;
+    border: 0;
     border-radius: 0;
-    transition: var(--transition-standard);
+    height: 100%;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: var(--tt-font-meta);
+    font-weight: 500;
+    cursor: pointer;
     background: transparent;
-    color: var(--text-color);
+    color: var(--tt-text-secondary);
     box-shadow: none;
+    transition:
+      background 120ms ease,
+      color 120ms ease;
 
     &:hover:not(.active) {
-      background: var(--separator-color);
+      background: var(--tt-bg-hover);
+      color: var(--tt-text-primary);
     }
 
     &.active {
-      background: var(--c-primary);
-      color: white;
+      background: var(--tt-accent);
+      color: var(--tt-accent-contrast);
+      font-weight: 600;
     }
 
     &:not(:last-child) {
-      border-right: 1px solid var(--extra-border-color);
+      border-right: 1px solid var(--tt-border-strong);
     }
+
+    @include mq(xs, max) {
+      padding: 0 7px;
+      font-size: var(--tt-font-xs);
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .arrange-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 25;
+  }
+
+  .arrange-drawer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    box-shadow: var(--tt-shadow-popover);
   }
 }
 

@@ -1,0 +1,236 @@
+<div class="arrange-header">
+  <span class="arrange-title">Arrange Tasks</span>
+
+  <div class="arrange-header-actions">
+    <button
+      mat-icon-button
+      type="button"
+      class="arrange-icon-btn"
+      [class.is-filtered]="filterMode() !== 'unscheduled' || showDone()"
+      [matMenuTriggerFor]="filterMenu"
+      matTooltip="Filter tasks"
+      aria-label="Filter tasks"
+    >
+      <mat-icon>filter_alt</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      class="arrange-icon-btn"
+      (click)="closePanel.emit()"
+      matTooltip="Close Arrange Tasks"
+      aria-label="Close Arrange Tasks"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+</div>
+
+<mat-menu #filterMenu="matMenu">
+  <ng-template matMenuContent>
+    <button
+      mat-menu-item
+      type="button"
+      (click)="setFilterMode('unscheduled')"
+    >
+      <mat-icon>{{
+        filterMode() === 'unscheduled' ? 'radio_button_checked' : 'radio_button_unchecked'
+      }}</mat-icon>
+      <span>Unscheduled Time</span>
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      (click)="setFilterMode('noDate')"
+    >
+      <mat-icon>{{
+        filterMode() === 'noDate' ? 'radio_button_checked' : 'radio_button_unchecked'
+      }}</mat-icon>
+      <span>No Date &amp; No Time</span>
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      (click)="setFilterMode('all')"
+    >
+      <mat-icon>{{
+        filterMode() === 'all' ? 'radio_button_checked' : 'radio_button_unchecked'
+      }}</mat-icon>
+      <span>All Tasks</span>
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      (click)="toggleShowDone()"
+    >
+      <mat-icon>{{ showDone() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>Show Completed</span>
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      (click)="hideAiWaiting.set(!hideAiWaiting())"
+    >
+      <mat-icon>{{ hideAiWaiting() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>Hide Waiting on AI</span>
+    </button>
+  </ng-template>
+</mat-menu>
+
+<div
+  class="arrange-tabs"
+  role="tablist"
+  aria-label="Group tasks by"
+>
+  <button
+    type="button"
+    role="tab"
+    class="arrange-tab"
+    [class.is-active]="mode() === 'lists'"
+    [attr.aria-selected]="mode() === 'lists'"
+    (click)="setMode('lists')"
+  >
+    Lists
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="arrange-tab"
+    [class.is-active]="mode() === 'tag'"
+    [attr.aria-selected]="mode() === 'tag'"
+    (click)="setMode('tag')"
+  >
+    Tag
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="arrange-tab"
+    [class.is-active]="mode() === 'priority'"
+    [attr.aria-selected]="mode() === 'priority'"
+    (click)="setMode('priority')"
+  >
+    Priority
+  </button>
+</div>
+
+<div class="arrange-scroll">
+  @if (isEmpty()) {
+    <div class="arrange-empty">
+      <mat-icon class="arrange-empty-icon">event_available</mat-icon>
+      <div class="arrange-empty-title">No tasks matching filter</div>
+      @if (filterMode() !== 'all') {
+        <button
+          type="button"
+          class="arrange-reset-btn"
+          (click)="setFilterMode('all')"
+        >
+          Show All Tasks
+        </button>
+      }
+    </div>
+  } @else {
+    @for (group of groups(); track group.key) {
+      <section class="arrange-group">
+        <button
+          type="button"
+          class="arrange-group-header"
+          (click)="toggleGroup(group.key)"
+          [attr.aria-expanded]="!isGroupCollapsed(group.key)"
+        >
+          <mat-icon class="group-chevron">{{
+            isGroupCollapsed(group.key) ? 'chevron_right' : 'expand_more'
+          }}</mat-icon>
+          @if (group.color) {
+            <span
+              class="group-dot"
+              [style.background]="group.color"
+            ></span>
+          }
+          <span class="group-label">{{ group.label }}</span>
+          <span class="group-count">{{ group.items.length }}</span>
+        </button>
+
+        @if (!isGroupCollapsed(group.key)) {
+          <div
+            class="arrange-group-list"
+            cdkDropList
+            [cdkDropListData]="arrangePanelDropData"
+            [cdkDropListSortingDisabled]="true"
+            [cdkDropListEnterPredicate]="rejectDrop"
+            (cdkDropListDropped)="onDropped()"
+          >
+            @for (item of group.items; track item.task.id) {
+              <div
+                class="arrange-task-pill"
+                [class.is-done]="item.task.isDone"
+                [class.is-selected]="selectedTaskId() === item.task.id"
+                [attr.data-priority]="priorityLevel(item.task)"
+                [style.--tt-item-color]="item.color"
+                cdkDrag
+                [cdkDragData]="item.task"
+                [cdkDragStartDelay]="dragDelayForTouch()"
+                (cdkDragStarted)="onDragStarted(item.task, $event)"
+                (cdkDragEnded)="onDragEnded()"
+                (click)="selectTask(item.task)"
+              >
+                <ng-template cdkDragPreview>
+                  <div
+                    class="arrange-task-pill arrange-task-drag-preview"
+                    [attr.data-priority]="priorityLevel(item.task)"
+                    [style.--tt-item-color]="item.color"
+                  >
+                    <span class="pill-check-box"></span>
+                    <span class="pill-title">{{ item.task.title }}</span>
+                  </div>
+                </ng-template>
+
+                <button
+                  type="button"
+                  class="pill-check"
+                  [attr.aria-label]="item.task.isDone ? 'Mark as undone' : 'Mark as done'"
+                  (click)="toggleDone($event, item.task)"
+                >
+                  @if (item.task.isDone) {
+                    <mat-icon>check</mat-icon>
+                  }
+                </button>
+
+                <span
+                  class="pill-title"
+                  [title]="item.task.title"
+                  >{{ item.task.title }}</span
+                >
+
+                @if (aiHandoffService.isWaitingOnAi(item.task)) {
+                  <span
+                    class="pill-ai"
+                    title="Waiting on AI"
+                    >AI</span
+                  >
+                }
+
+                @if (item.task.timeEstimate > 0) {
+                  <span class="pill-estimate tabular-nums">{{
+                    item.task.timeEstimate | msToString
+                  }}</span>
+                }
+
+                <button
+                  type="button"
+                  class="pill-schedule-btn"
+                  matTooltip="Assign date & time"
+                  aria-label="Assign date and time"
+                  (click)="openScheduleDialog($event, item.task)"
+                >
+                  <mat-icon>schedule</mat-icon>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

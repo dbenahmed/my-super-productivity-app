@@ -24,8 +24,14 @@ export class UiHelperService {
       return;
     }
 
-    window.ea.setZoomFactor(this._zoomFactorMinMax(zoomFactor));
-    this._updateLocalUiHelperSettings({ zoomFactor });
+    const clamped = this._zoomFactorMinMax(zoomFactor);
+    if (this._isElectron) {
+      window.ea.setZoomFactor(clamped);
+    } else {
+      (this._document.documentElement.style as unknown as { zoom?: string }).zoom =
+        clamped === 1 ? '' : String(clamped);
+    }
+    this._updateLocalUiHelperSettings({ zoomFactor: clamped });
   }
 
   zoomBy(zoomBy: number): void {
@@ -34,13 +40,20 @@ export class UiHelperService {
       Log.err('Invalid zoom factor', zoomBy);
       return;
     }
-    const currentZoom = window.ea.getZoomFactor();
+    const currentZoom = this._isElectron
+      ? window.ea.getZoomFactor()
+      : this._getLocalUiHelperSettings().zoomFactor || 1;
     Log.log({ currentZoom });
 
-    const zoomFactor = currentZoom + zoomBy;
+    const clamped = this._zoomFactorMinMax(currentZoom + zoomBy);
 
-    window.ea.setZoomFactor(this._zoomFactorMinMax(zoomFactor));
-    this._updateLocalUiHelperSettings({ zoomFactor });
+    if (this._isElectron) {
+      window.ea.setZoomFactor(clamped);
+    } else {
+      (this._document.documentElement.style as unknown as { zoom?: string }).zoom =
+        clamped === 1 ? '' : String(clamped);
+    }
+    this._updateLocalUiHelperSettings({ zoomFactor: clamped });
   }
 
   focusApp(): void {

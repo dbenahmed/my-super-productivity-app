@@ -29,3 +29,56 @@
 .rare-tools {
   margin-top: var(--s2);
 }
+
+.data-folder-group {
+  margin-top: var(--s3);
+}
+
+.data-folder-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg-main);
+}
+
+.data-folder-path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.data-folder-label {
+  font-size: var(--tt-font-meta);
+  font-weight: var(--font-weight-semibold);
+  color: var(--tt-text-secondary);
+}
+
+.data-folder-path {
+  padding: 2px 8px;
+  border-radius: var(--tt-radius-sm);
+  background: var(--tt-bg-surface);
+  color: var(--tt-text-primary);
+  font-family: var(--font-mono-stack);
+  font-size: var(--tt-font-xs);
+  word-break: break-all;
+}
+
+.data-folder-subpaths {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-secondary);
+  word-break: break-all;
+}
+
+.data-folder-note {
+  margin: 0;
+  font-size: var(--tt-font-xs);
+  line-height: 1.45;
+  color: var(--tt-text-muted);
+}

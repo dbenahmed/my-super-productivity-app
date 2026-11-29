@@ -1,6 +1,13 @@
 <div class="content">
   <ng-content></ng-content>
 </div>
+@if (isSlideOver()) {
+  <div
+    class="slide-over-backdrop"
+    (click)="close()"
+    aria-hidden="true"
+  ></div>
+}
 @if (isOpen()) {
   <div
     swipeGesture
@@ -20,13 +27,12 @@
         role="separator"
       ></div>
       <button
+        type="button"
         class="edge-close-handle tour-edge-close-handle"
-        role="button"
         tabindex="0"
         [attr.aria-label]="'Close right panel or drag to resize'"
         (pointerdown)="onCloseButtonPointerDown($event)"
-        (pointerup)="onCloseButtonPointerUp($event)"
-        (keydown.enter)="$event.preventDefault(); close()"
+        (click)="onCloseButtonClick()"
       >
         <mat-icon>chevron_right</mat-icon>
       </button>

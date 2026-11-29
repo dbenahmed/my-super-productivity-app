@@ -1,3 +1,9 @@
+> **Local Fork Updates (2026-11-29 — Local REST API Extensions):**
+> - **Task Priority via Local REST API:** Added `priority` (`1` = Low, `2` = Medium, `3` = High, or `null`) to `ALLOWED_TASK_FIELDS` and `WritableTaskFields` in `src/app/features/tasks/local-rest-api-task-routes.service.ts` so `POST /tasks` and `PATCH /tasks/:id` can read and set native task priorities.
+> - **Boards / Views Endpoints (`/boards`):** Added `LocalRestApiBoardsRoutesService` (`src/app/features/boards/local-rest-api-boards-routes.service.ts`, registered in `src/main.ts`) exposing `GET /boards`, `GET /boards/:id`, and `PATCH /boards/:id` (including panel `priorityRule` updates `'none' | '1' | '2' | '3'`).
+> - **Tag Creation Endpoint (`POST /tags`):** Added `LocalRestApiTagRoutesService` (`src/app/features/tag/local-rest-api-tag-routes.service.ts`, registered in `src/main.ts`) allowing tag creation (`title`, optional `color`, `icon`).
+> - **Eisenhower Matrix Priority Quadrants (`/eisenhower`):** Updated `src/app/features/eisenhower/eisenhower-matrix.service.ts` so quadrants classify, move, and create tasks using native `task.priority` (`3` High → Q1, `2` Medium → Q2, `1` Low → Q3, `null` → Q4) instead of `important` / `urgent` tags.
+
 <a href="https://super-productivity.com/"><img alt="Banner" src="docs/screens/banner.png"/></a>
 
 <p align="center">

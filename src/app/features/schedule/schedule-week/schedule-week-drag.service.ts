@@ -130,6 +130,60 @@ export class ScheduleWeekDragService {
     this._currentDragEvent.set(null);
     this._dragPreviewStyle.set(null);
     this._dragPreviewContext.set(null);
+    this._dragOverTrayDay.set(null);
+    this._lastCalculatedTimestamp = null;
+  }
+
+  setExternalTrayHover(day: string | null): void {
+    this._dragOverTrayDay.set(day);
+    if (day) {
+      this._isDragging.set(false);
+      this._currentDragEvent.set(null);
+      this._dragPreviewStyle.set(null);
+      this._dragPreviewContext.set(null);
+      this._lastCalculatedTimestamp = null;
+    }
+  }
+
+  previewExternalTaskAtPointer(
+    event: ScheduleEvent,
+    pointer: PointerPosition,
+  ): number | null {
+    const gridContainer = this._gridContainer();
+    if (!gridContainer) {
+      return null;
+    }
+    const gridRect = gridContainer.getBoundingClientRect();
+    if (!this._isWithinGrid(pointer, gridRect)) {
+      this.hideExternalPreview();
+      return null;
+    }
+    this._dragOverTrayDay.set(null);
+    this._isDragging.set(true);
+    this._currentDragEvent.set(event);
+    const targetDay = this._getDayUnderPointer(pointer.x, pointer.y);
+    const timestamp = this._createDragPreview(targetDay, pointer.y, gridRect);
+    this._lastCalculatedTimestamp = timestamp;
+    if (timestamp != null) {
+      this._dragPreviewContext.set({ kind: 'time', timestamp });
+    } else {
+      this._dragPreviewContext.set(null);
+    }
+    return timestamp;
+  }
+
+  getLastCalculatedTimestamp(): number | null {
+    return this._lastCalculatedTimestamp;
+  }
+
+  dropExternalTaskAtTime(task: TaskCopy, scheduleTime: number): void {
+    this._scheduleTask(task, scheduleTime);
+    this.hideExternalPreview();
+  }
+
+  dropExternalTaskOnTray(task: TaskCopy, day: string): void {
+    this._handleTrayDrop(task, day);
+    this.hideExternalPreview();
   }
 
   setGridContainer(accessor: () => HTMLElement | null): void {

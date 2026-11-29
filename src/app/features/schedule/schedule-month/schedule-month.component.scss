@@ -24,11 +24,12 @@
 
 .weekday-header {
   text-align: center;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--tt-font-meta);
   padding: 6px;
-  background: var(--bg);
-  color: var(--text-color);
-  border: 1px solid var(--grid-color);
+  background: var(--tt-bg-surface);
+  color: var(--tt-text-secondary);
+  border: 1px solid var(--tt-border);
   grid-row: 1;
 
   @include mq(xs, max) {
@@ -60,8 +61,8 @@
 }
 
 .month-day-cell {
-  background: var(--bg);
-  border: 1px solid var(--grid-color);
+  background: var(--tt-bg-main);
+  border: 1px solid var(--tt-border);
   display: flex;
   flex-direction: column;
   min-height: 80px;
@@ -75,13 +76,13 @@
   }
 
   &.other-month {
-    opacity: 0.4;
+    opacity: 0.45;
   }
 
   &.today {
     .month-day-number {
-      background: var(--c-primary);
-      color: white;
+      background: var(--tt-accent);
+      color: var(--tt-accent-contrast);
       border-radius: 50%;
       width: 24px;
       height: 24px;
@@ -99,7 +100,7 @@
 
   // Hover effect
   &:hover {
-    background: var(--bg-lighter);
+    background: var(--tt-bg-hover);
   }
 
   // Drag over effect

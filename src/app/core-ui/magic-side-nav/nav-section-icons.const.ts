@@ -3,6 +3,7 @@
 export const NAV_SECTION_ICON = {
   PLANNER: 'edit_calendar',
   SCHEDULE: 'schedule',
+  EISENHOWER: 'grid_view',
   BOARDS: 'grid_view',
   HABITS: 'heart_check',
   SEARCH: 'search',

@@ -8,12 +8,13 @@
   display: block;
   position: relative;
   user-select: none;
-  --header-nav-button-gap: var(--s-half);
-  --header-action-group-gap: var(--s);
-  --header-button-size: 40px;
-  --header-title-padding-inline-start: var(--s);
-  --header-title-padding-inline-end: var(--s2);
-  --header-title-action-gap: var(--s-quarter);
+  background: var(--tt-bg-main);
+  --header-nav-button-gap: var(--tt-space-1);
+  --header-action-group-gap: var(--tt-space-2);
+  --header-button-size: 36px;
+  --header-title-padding-inline-start: var(--tt-space-1);
+  --header-title-padding-inline-end: var(--tt-space-3);
+  --header-title-action-gap: 2px;
   // How far the title's buttons are pulled back toward the title, so they sit
   // against the name instead of after a run of empty box. Declared positive and
   // negated where it is applied: an unregistered custom property substitutes
@@ -138,13 +139,14 @@
 }
 
 .wrapper {
-  background: transparent;
+  background: var(--tt-bg-main);
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  padding: var(--s-half) var(--s);
-  min-height: var(--bar-height-large);
+  padding: 0 var(--tt-space-3);
+  height: var(--tt-header-height);
+  min-height: var(--tt-header-height);
 
   // The row's own width, which is what decides whether identity fits — not the
   // window's. The right panel narrows this box without narrowing the viewport,
@@ -155,8 +157,9 @@
   container-name: main-header;
 
   @include mq(xs) {
-    min-height: var(--bar-height);
-    padding: var(--s-half) var(--s2);
+    height: var(--tt-header-height);
+    min-height: var(--tt-header-height);
+    padding: 0 var(--tt-space-4);
   }
 }
 

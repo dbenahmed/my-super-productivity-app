@@ -184,12 +184,12 @@
   display: grid;
   position: sticky;
   top: 0;
-  @include extraBorder('-bottom');
+  border-bottom: 1px solid var(--tt-border);
   // Above the sticky time column (z-index 4–5) so it visually sits in front
   // of it both at rest and while scrolling.
   z-index: 12;
-  color: var(--text-color);
-  background: var(--bg-lighter);
+  color: var(--tt-text-primary);
+  background: var(--tt-bg-surface);
   // Flat sticky header: the extraBorder bottom line separates it from scrolling
   // content; a resting shadow on top of it just reads as a floating bar.
 
@@ -260,30 +260,51 @@ schedule-tray {
   box-sizing: border-box;
 }
 
+.filler {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+
+.week-num {
+  font-size: var(--tt-font-xs);
+  font-weight: 500;
+  color: var(--tt-text-muted);
+  line-height: 1.2;
+}
+
 .day {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--s-half);
+  gap: 2px;
   min-width: 0;
-  padding: 0 var(--s-quarter);
+  padding: 5px var(--s-quarter) 6px;
   box-sizing: border-box;
-  line-height: 32px;
-  font-size: 18px;
+  line-height: 1.2;
+  font-size: var(--tt-font-title);
   @include extraBorder('-left');
 
   @include mq(xs, max) {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--tt-font-meta);
+    padding: 4px 2px;
   }
 
-  mat-icon {
-    flex: 0 0 16px;
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
-    line-height: 16px;
+  &.is-today {
+    .day-day {
+      color: var(--tt-accent);
+      font-weight: 600;
+    }
+
+    .day-num {
+      background: var(--tt-accent);
+      color: var(--tt-accent-contrast);
+      border-radius: var(--tt-radius-pill);
+    }
   }
 
   &.drag-over {
@@ -293,10 +314,18 @@ schedule-tray {
 
 .day-num {
   font-weight: 600;
+  font-size: 13px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .day-day {
-  font-weight: 100;
+  font-weight: 500;
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-muted);
 }
 
 .day-badges {
@@ -362,12 +391,12 @@ schedule-tray {
 .time {
   grid-column: 1;
   align-self: end;
-  font-size: 80%;
+  font-size: var(--tt-font-xs);
   position: relative;
   // Pull the label up so its visual center sits on the hour line instead
   // of sitting slightly below it.
   top: -0.7em;
-  color: var(--text-color-muted);
+  color: var(--tt-text-muted);
   padding-right: 6px;
   line-height: 1.2;
   text-align: right;
@@ -402,20 +431,36 @@ schedule-tray {
 }
 
 .current-time {
-  border-top: 2px solid var(--c-accent);
+  border-top: 2px solid var(--tt-now-line);
   position: relative;
   top: calc(50% - 1px);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.current-time-pill {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -10px;
+  background: var(--tt-now-line);
+  color: var(--tt-now-line-contrast);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 5px;
+  border-radius: var(--tt-radius-sm);
+  white-space: nowrap;
 }
 
 .circle {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--c-accent);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--tt-now-line);
   border-radius: 50%;
-  background: var(--c-accent);
+  background: var(--tt-now-line);
   position: relative;
-  top: -6px;
-  left: -6px;
+  top: -5px;
+  left: -4px;
 }
 
 .cdk-drag-dragging {

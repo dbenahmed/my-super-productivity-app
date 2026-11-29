@@ -2,19 +2,22 @@
 @use '../../tasks/task/task.component.mixins' as *;
 
 :host {
-  border-radius: var(--task-border-radius);
-  min-height: var(--planner-item-height);
+  border-radius: var(--tt-radius);
+  min-height: var(--tt-row-min-height);
   display: flex;
   align-items: stretch;
   @include grabCursor();
-  color: var(--text-color);
-  background: var(--task-c-bg);
-  // Flat rows: resting elevation replaced by the shared task-border hairline so
-  // planner tasks match the main task list (isCurrent/isDragReady keep their lift).
-  box-shadow: none;
-  border: var(--task-border);
+  color: var(--tt-text-primary);
+  background: var(--tt-bg-main);
+  box-shadow: var(--tt-shadow-none);
+  border: 1px solid var(--tt-border);
   transition: var(--transition-standard);
-  transition-property: background-color, box-shadow;
+  transition-property: background-color, border-color;
+
+  &:not(.isDragReady):not(.isCurrent):not(.isMultiSelected):hover {
+    background: var(--tt-bg-hover);
+    border-color: var(--tt-border-strong);
+  }
 
   &.isDone {
     opacity: var(--task-is-done-dim-opacity);
@@ -100,6 +103,18 @@ done-toggle {
   margin-left: var(--s-half);
   align-self: center;
   cursor: pointer;
+
+  :host[data-priority='3'] & {
+    color: var(--tt-priority-high);
+  }
+
+  :host[data-priority='2'] & {
+    color: var(--tt-priority-medium);
+  }
+
+  :host[data-priority='1'] & {
+    color: var(--tt-priority-low);
+  }
 }
 
 task-priority-indicator {
@@ -155,6 +170,28 @@ task-priority-indicator {
     text-align: center;
   }
 
+  &[data-duration-tier] inline-input {
+    padding: 1px 6px;
+    border-radius: var(--tt-radius-pill);
+    font-size: var(--tt-font-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &[data-duration-tier='quick'] inline-input {
+    background: var(--tt-duration-quick-bg);
+    color: var(--tt-duration-quick-fg);
+  }
+
+  &[data-duration-tier='medium'] inline-input {
+    background: var(--tt-duration-medium-bg);
+    color: var(--tt-duration-medium-fg);
+  }
+
+  &[data-duration-tier='deep'] inline-input {
+    background: var(--tt-duration-deep-bg);
+    color: var(--tt-duration-deep-fg);
+  }
+
   inline-input {
     min-width: 44px;
     text-align: right;
@@ -184,6 +221,29 @@ task-priority-indicator {
   white-space: nowrap;
   font-size: 10px;
   margin-left: -6px;
+}
+
+.tt-ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  margin-right: 4px;
+  border-radius: var(--tt-radius-pill);
+  border: 1px solid var(--tt-ai-border);
+  background: var(--tt-ai-bg);
+  color: var(--tt-ai-fg);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  flex-shrink: 0;
+
+  mat-icon {
+    font-size: 11px;
+    width: 11px;
+    height: 11px;
+    line-height: 11px;
+  }
 }
 
 :host ::ng-deep .due-date + .planner-time-remaining-shared {

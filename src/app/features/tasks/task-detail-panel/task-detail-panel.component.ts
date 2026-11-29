@@ -14,7 +14,13 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { HideSubTasksMode, TaskDetailTargetPanel, TaskWithSubTasks } from '../task.model';
+import {
+  HideSubTasksMode,
+  TaskDetailTargetPanel,
+  TaskPriority,
+  TaskWithSubTasks,
+} from '../task.model';
+import { getTaskPriority } from '../task-priority.const';
 import { IssueService } from '../../issue/issue.service';
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
 import { of } from 'rxjs';
@@ -29,6 +35,7 @@ import {
 } from 'rxjs/operators';
 import { T } from '../../../t.const';
 import { TaskService } from '../task.service';
+import { AiHandoffService } from '../ai-handoff.service';
 import {
   expandAnimation,
   expandFadeAnimation,
@@ -48,6 +55,7 @@ import {
   findTaskFocusTarget,
   LayoutService,
 } from '../../../core-ui/layout/layout.service';
+import { UiTaskSelectionService } from '../../../core-ui/layout/ui-task-selection.service';
 import { devError } from '../../../util/dev-error';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
@@ -55,6 +63,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getTaskRepeatInfoText } from './get-task-repeat-info-text.util';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { IS_TOUCH_PRIMARY } from '../../../util/is-mouse-primary';
+import { msToString } from '../../../ui/duration/ms-to-string.pipe';
+import { stringToMs } from '../../../ui/duration/string-to-ms.pipe';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
 import { DialogScheduleTaskComponent } from '../../planner/dialog-schedule-task/dialog-schedule-task.component';
 import { DialogDeadlineComponent } from '../dialog-deadline/dialog-deadline.component';
@@ -149,7 +159,9 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   // Services
   attachmentService = inject(TaskAttachmentService);
   taskService = inject(TaskService);
+  aiHandoffService = inject(AiHandoffService);
   layoutService = inject(LayoutService);
+  private readonly _uiTaskSelection = inject(UiTaskSelectionService);
 
   private _clipboardImageService = inject(ClipboardImageService);
   private _globalConfigService = inject(GlobalConfigService);
@@ -194,6 +206,44 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   ShowSubTasksMode = HideSubTasksMode;
   T = T;
   ICAL_TYPE = ICAL_TYPE;
+
+  readonly timeEstimatePresets: ReadonlyArray<{ label: string; ms: number }> = [
+    { label: '10m', ms: 10 * 60 * 1000 },
+    { label: '15m', ms: 15 * 60 * 1000 },
+    { label: '30m', ms: 30 * 60 * 1000 },
+    { label: '45m', ms: 45 * 60 * 1000 },
+    { label: '1h', ms: 60 * 60 * 1000 },
+    { label: '2h', ms: 120 * 60 * 1000 },
+  ];
+
+  readonly priorityOptions: ReadonlyArray<{
+    value: TaskPriority | null;
+    label: string;
+    tone: 'none' | 'low' | 'medium' | 'high';
+  }> = [
+    { value: null, label: 'None', tone: 'none' },
+    { value: 1, label: 'Low', tone: 'low' },
+    { value: 2, label: 'Medium', tone: 'medium' },
+    { value: 3, label: 'High', tone: 'high' },
+  ];
+
+  readonly currentPriority = computed(() => getTaskPriority(this.task().priority));
+  readonly isCurrentTask = computed(
+    () => this.taskService.currentTaskId() === this.task().id,
+  );
+  readonly isTimeTrackingEnabled = computed(
+    () => this._globalConfigService.appFeatures().isTimeTrackingEnabled,
+  );
+  readonly isWaitingOnAi = computed(() =>
+    this.aiHandoffService.isWaitingOnAi(this.task()),
+  );
+  readonly isCustomTimeEstimate = computed(() => {
+    const est = this.task().timeEstimate;
+    return est > 0 && !this.timeEstimatePresets.some((p) => p.ms === est);
+  });
+  readonly customEstimateLabel = computed(() =>
+    this.isCustomTimeEstimate() ? msToString(this.task().timeEstimate, false, true) : '',
+  );
   pasteImageHintKey = IS_MAC
     ? T.F.TASK.ADDITIONAL_INFO.PASTE_IMAGE_HINT_MAC
     : T.F.TASK.ADDITIONAL_INFO.PASTE_IMAGE_HINT;
@@ -657,6 +707,70 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     this._matDialog.open(DialogTimeEstimateComponent, {
       data: { task: this.task() },
     });
+  }
+
+  setTimeEstimatePreset(ms: number): void {
+    const task = this.task();
+    const nextMs = task.timeEstimate === ms ? 0 : ms;
+    this.taskService.update(task.id, { timeEstimate: nextMs });
+  }
+
+  commitCustomEstimate(
+    rawValue: string,
+    inputEl: HTMLInputElement,
+    shouldBlur: boolean,
+  ): void {
+    const trimmed = rawValue.trim();
+    const currentLabel = this.customEstimateLabel();
+    if (trimmed === currentLabel) {
+      if (shouldBlur) inputEl.blur();
+      return;
+    }
+    if (!trimmed) {
+      if (this.isCustomTimeEstimate()) {
+        this.taskService.update(this.task().id, { timeEstimate: 0 });
+      }
+      if (shouldBlur) inputEl.blur();
+      return;
+    }
+    const parsedMs = stringToMs(trimmed);
+    if (Number.isFinite(parsedMs) && parsedMs > 0) {
+      this.taskService.update(this.task().id, { timeEstimate: parsedMs });
+    } else {
+      inputEl.value = currentLabel;
+    }
+    if (shouldBlur) inputEl.blur();
+  }
+
+  resetCustomEstimate(inputEl: HTMLInputElement): void {
+    inputEl.value = this.customEstimateLabel();
+    inputEl.blur();
+  }
+
+  setPriority(priority: TaskPriority | null): void {
+    const task = this.task();
+    if (getTaskPriority(task.priority) === priority) {
+      return;
+    }
+    this.taskService.update(task.id, { priority });
+  }
+
+  toggleFocusTimer(): void {
+    const task = this.task();
+    if (this.isCurrentTask()) {
+      this.taskService.pauseCurrent();
+    } else {
+      this.taskService.setCurrentId(task.id);
+    }
+  }
+
+  toggleAiHandoff(): void {
+    this.aiHandoffService.toggleAiWaiting(this.task());
+  }
+
+  closeInspector(): void {
+    this._uiTaskSelection.clearSelection();
+    this.taskService.setSelectedId(null);
   }
 
   scheduleTask(): void {

@@ -95,6 +95,17 @@
     background: var(--task-c-bg-done);
   }
 
+  :host:not(.isSelected):not(.isCurrent):not(.isMultiSelected):not(
+      .cdk-drag-dragging
+    ):hover
+    > swipe-block
+    ::ng-deep
+    > .inner-wrapper
+    > .inner-wrapper
+    > & {
+    background: var(--tt-bg-hover);
+  }
+
   // Temporary attention highlight for a task revealed via navigation, e.g. from
   // a search result (LayoutService.highlightTaskBriefly, #5476). An outline, so
   // it stays clearly visible even once focus moves elsewhere, and it

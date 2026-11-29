@@ -53,6 +53,7 @@ import { mapScheduleDaysToTrays } from '../map-schedule-data/with-schedule-day-t
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ScheduleWeekComponent } from '../schedule-week/schedule-week.component';
 import { ScheduleMonthComponent } from '../schedule-month/schedule-month.component';
+import { ArrangeTasksPanelComponent } from '../arrange-tasks-panel/arrange-tasks-panel.component';
 import { ScheduleService } from '../schedule.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
@@ -80,6 +81,7 @@ import { DateService } from '../../../core/date/date.service';
   imports: [
     ScheduleWeekComponent,
     ScheduleMonthComponent,
+    ArrangeTasksPanelComponent,
     SwipePagerComponent,
     SwipePagerPageDirective,
     MatIconButton,
@@ -178,6 +180,22 @@ export class ScheduleComponent {
   isMonthView = computed(() => this._currentTimeViewMode() === 'month');
   isDayView = computed(() => this._currentTimeViewMode() === 'day');
   isWeekView = computed(() => this._currentTimeViewMode() === 'week');
+
+  isArrangeTasksOpen = signal<boolean>(readInitialArrangePanelState());
+  arrangeTargetDate = computed(() => this.daysToShow()[0] ?? this._todayDateStr());
+
+  toggleArrangeTasks(): void {
+    this.isArrangeTasksOpen.update((open) => {
+      const next = !open;
+      saveArrangePanelState(next);
+      return next;
+    });
+  }
+
+  closeArrangeTasks(): void {
+    this.isArrangeTasksOpen.set(false);
+    saveArrangePanelState(false);
+  }
 
   // Navigation state - null = viewing today, Date = viewing selected date
   private _selectedDate = signal<Date | null>(null);
@@ -641,3 +659,24 @@ export class ScheduleComponent {
     });
   }
 }
+
+const ARRANGE_PANEL_LS_KEY = 'sp_tt_arrange_panel_open';
+
+const readInitialArrangePanelState = (): boolean => {
+  try {
+    const saved = localStorage.getItem(ARRANGE_PANEL_LS_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage errors
+  }
+  return typeof window !== 'undefined' ? window.innerWidth >= 1024 : false;
+};
+
+const saveArrangePanelState = (isOpen: boolean): void => {
+  try {
+    localStorage.setItem(ARRANGE_PANEL_LS_KEY, String(isOpen));
+  } catch {
+    // Ignore storage errors
+  }
+};

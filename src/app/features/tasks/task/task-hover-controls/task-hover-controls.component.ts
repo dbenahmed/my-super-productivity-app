@@ -15,6 +15,7 @@ import { KeyboardConfig } from '@sp/keyboard-config';
 import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../../issue/issue.const';
 import { MatIconButton } from '@angular/material/button';
 import { GlobalConfigService } from '../../../config/global-config.service';
+import { AiHandoffService } from '../../ai-handoff.service';
 
 @Component({
   selector: 'task-hover-controls',
@@ -26,12 +27,17 @@ import { GlobalConfigService } from '../../../config/global-config.service';
 export class TaskHoverControlsComponent {
   parent = inject<TaskComponent>(TaskComponent);
   private readonly _configService = inject(GlobalConfigService);
+  readonly aiHandoffService = inject(AiHandoffService);
 
   task = input.required<TaskWithSubTasks>();
   isCurrent = input.required<boolean>();
   isSelected = input.required<boolean>();
   isShowAddToToday = input.required<boolean>();
   isShowRemoveFromToday = input.required<boolean>();
+
+  readonly isWaitingOnAi = computed(() =>
+    this.aiHandoffService.isWaitingOnAi(this.task()),
+  );
 
   readonly isTimeTrackingEnabled = computed(() => {
     return this._configService.appFeatures().isTimeTrackingEnabled;

@@ -286,6 +286,15 @@ export class CustomThemeService {
     await this._activateTheme(ref, false);
   }
 
+  async reloadFromStorage(): Promise<void> {
+    const nextRef = pickInitialActiveRef(
+      localStorage.getItem(LS.CUSTOM_THEME),
+      IS_APPLE_SILICON,
+    );
+    this._activeRef.set(nextRef);
+    await this._activateTheme(nextRef, false);
+  }
+
   private async _activateTheme(
     ref: CustomThemeRef,
     persistSelection: boolean,
@@ -413,6 +422,7 @@ export class CustomThemeService {
     next.id = STYLESHEET_ID;
     next.removeAttribute('media');
     next.removeAttribute('data-custom-theme-candidate');
+    this._document.body?.classList.add('isCustomTheme');
     return true;
   }
 
@@ -436,5 +446,6 @@ export class CustomThemeService {
     if (existing) {
       existing.remove();
     }
+    this._document.body?.classList.remove('isCustomTheme');
   }
 }

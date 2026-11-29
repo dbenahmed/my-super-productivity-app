@@ -43,6 +43,7 @@ const ALLOWED_TASK_FIELDS = new Set<string>([
   'isDone',
   'timeEstimate',
   'timeSpent',
+  'priority',
   'projectId',
   'tagIds',
   'dueDay',
@@ -100,6 +101,7 @@ interface WritableTaskFields {
   isDone?: boolean;
   timeEstimate?: number;
   timeSpent?: number;
+  priority?: 1 | 2 | 3 | null;
   projectId?: string;
   tagIds?: string[];
   dueDay?: string | null;

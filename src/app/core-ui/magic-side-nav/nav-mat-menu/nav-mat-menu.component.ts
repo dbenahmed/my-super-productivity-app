@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatDivider } from '@angular/material/divider';
 import { MatIcon } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,7 +10,14 @@ import { NavItemComponent } from '../nav-item/nav-item.component';
 @Component({
   selector: 'nav-mat-menu',
   standalone: true,
-  imports: [MatMenuModule, MatIcon, RouterModule, TranslatePipe, NavItemComponent],
+  imports: [
+    MatMenuModule,
+    MatDivider,
+    MatIcon,
+    RouterModule,
+    TranslatePipe,
+    NavItemComponent,
+  ],
   templateUrl: './nav-mat-menu.component.html',
   styleUrl: './nav-mat-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

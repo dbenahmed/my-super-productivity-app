@@ -17,6 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TaskService } from '../task.service';
+import { AiHandoffService } from '../ai-handoff.service';
 import { TaskSchedulingService } from '../task-scheduling.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
@@ -58,6 +59,7 @@ import {
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { ProjectService } from '../../project/project.service';
+import { getTaskPriority } from '../task-priority.const';
 import { Project } from '../../project/project.model';
 import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
 import { T } from '../../../t.const';
@@ -123,7 +125,9 @@ import { environment } from '../../../../environments/environment';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { GlobalTrackingIntervalService } from '../../../core/global-tracking-interval/global-tracking-interval.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
+import { UiTaskSelectionService } from '../../../core-ui/layout/ui-task-selection.service';
 import { TaskFocusService } from '../task-focus.service';
+import { getDurationTier } from '../task-list/task-list-ui-control.service';
 import { MatTooltip } from '@angular/material/tooltip';
 import { millisecondsDiffToRemindOption } from '../util/remind-option-to-milliseconds';
 import { MenuTreeService } from '../../menu-tree/menu-tree.service';
@@ -159,6 +163,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
   host: {
     '[id]': 'taskIdWithPrefix()',
     '[attr.data-task-id]': 'task().id',
+    '[attr.data-priority]': 'priorityLevel()',
     '[tabindex]': '0',
     '[class.isDone]': 'task().isDone',
     '[class.isCurrent]': 'isCurrent()',
@@ -202,10 +207,15 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
 })
 export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _taskService = inject(TaskService);
+  private readonly _aiHandoffService = inject(AiHandoffService);
+  readonly priorityLevel = computed(() => getTaskPriority(this.task().priority));
   private readonly _taskSchedulingService = inject(TaskSchedulingService);
   private readonly _taskDuplicateService = inject(TaskDuplicateService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _location = inject(Location);
+  readonly isWaitingOnAi = computed(() =>
+    this._aiHandoffService.isWaitingOnAi(this.task()),
+  );
   private readonly _configService = inject(GlobalConfigService);
   private readonly _attachmentService = inject(TaskAttachmentService);
   private readonly _elementRef = inject(ElementRef);
@@ -228,6 +238,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   readonly workContextService = inject(WorkContextService);
   readonly layoutService = inject(LayoutService);
   readonly globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
+  private readonly _uiTaskSelectionService = inject(UiTaskSelectionService);
 
   task = input.required<TaskWithSubTasks>();
   isBacklog = input<boolean>(false);
@@ -237,6 +248,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   // Use shared signals from services to avoid creating 600+ subscriptions on initial render
   isCurrent = computed(() => this._taskService.currentTaskId() === this.task().id);
+  durationTier = computed(() => getDurationTier(this.task().timeEstimate));
   isWontDo = computed(() => isWontDoTask(this.task()));
   isSelected = computed(() => this._taskService.selectedTaskId() === this.task().id);
   // Part of the transient multi-selection (modifier click, Shift+Arrow, X,
@@ -1364,8 +1376,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       !isInteractiveTarget(event.target) &&
       !isMultiSelectModifierEvent(event) &&
       !this._multiSelect.isTouchSelectionMode()
-    )
+    ) {
       this._multiSelect.clear();
+      this._uiTaskSelectionService.selectTask(this.task().id);
+    }
   }
 
   titleBarClick(event: MouseEvent): void {
@@ -1380,6 +1394,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       this.toggleShowDetailPanel(event);
     } else {
       this.focusSelf();
+      this._uiTaskSelectionService.selectTask(this.task().id);
     }
   }
 

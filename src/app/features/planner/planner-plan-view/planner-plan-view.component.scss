@@ -18,13 +18,13 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
+  align-items: stretch;
   box-sizing: border-box;
-  padding: var(--s3);
-  padding-top: 0;
-  gap: var(--s2);
+  padding: 0 var(--tt-space-3) var(--tt-space-3);
+  gap: var(--tt-space-2);
 
   @include mq(xs) {
-    gap: var(--s3);
+    gap: var(--tt-space-2);
   }
 
   @include mq(xs, max) {

@@ -76,25 +76,25 @@
 
 .additional-btn {
   flex-shrink: 0;
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px !important;
-  padding: var(--s-half) !important;
-  margin-left: var(--s);
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  padding: 2px !important;
+  margin-left: 2px;
   color: var(--sidenav-text-secondary);
   background: transparent;
   border: none;
-  border-radius: 0 !important; // Override Material Design rounded corners
+  border-radius: var(--tt-radius-sm) !important;
   cursor: pointer;
 
   // Override Material Design button styles
   &.mat-mdc-icon-button {
-    --mdc-icon-button-state-layer-size: 32px;
-    --mdc-icon-button-icon-size: 18px;
-    border-radius: 0 !important;
-    width: 32px !important;
-    height: 32px !important;
-    padding: var(--s-half) !important;
+    --mdc-icon-button-state-layer-size: 22px;
+    --mdc-icon-button-icon-size: 15px;
+    border-radius: var(--tt-radius-sm) !important;
+    width: 22px !important;
+    height: 22px !important;
+    padding: 2px !important;
   }
 
   @include interactiveHighlight {
@@ -103,16 +103,19 @@
   }
 
   mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
   }
 }
 
 .nav-children {
   list-style: none;
   padding: 0;
-  margin: var(--s-half) 0 var(--s) 0;
+  margin: 3px 0 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   position: relative; // For drop indicator positioning
   // Angular animations handle expand/collapse - no CSS transitions needed
 }
@@ -142,14 +145,14 @@
 
 .nav-icon {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
-  margin-right: var(--s-half);
+  margin-right: 4px;
   color: var(--c-primary);
 
   &.nav-icon-emoji {
@@ -171,6 +174,11 @@
 
 .nav-child-item {
   position: relative;
+  margin-bottom: 3px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 
   // Ensure nav-item fills the available space
   nav-item {

@@ -47,10 +47,11 @@ import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-shee
 import { InputModalityDetector } from '@angular/cdk/a11y';
 import { getBottomPanelSheetConfig } from './bottom-panel-sheet-config';
 import { PanelContentService } from '../panels/panel-content.service';
+import { UiTaskSelectionService } from '../../core-ui/layout/ui-task-selection.service';
 // Right panel resize constants
 const RIGHT_PANEL_CONFIG = {
-  DEFAULT_WIDTH: 320,
-  MIN_WIDTH: 250,
+  DEFAULT_WIDTH: 360,
+  MIN_WIDTH: 280,
   MAX_WIDTH: '50%',
   RESIZABLE: true,
   CLOSE_THRESHOLD: 200,
@@ -101,6 +102,8 @@ const clampWidth = (width: number, maxWidth: number | string): number => {
     '[class.windowResizing]': 'isWindowResizing()',
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '[class.isPanelAnimating]': 'isPanelAnimating()',
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    '[class.isSlideOver]': 'isSlideOver()',
   },
   standalone: true,
 })
@@ -113,6 +116,7 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
   private _store = inject(Store);
   private _bottomPanelState = inject(BottomPanelStateService);
   private _panelContentService = inject(PanelContentService);
+  private _uiTaskSelectionService = inject(UiTaskSelectionService);
   private _destroyRef = inject(DestroyRef);
 
   readonly sideWidth = input<number>(40);
@@ -158,6 +162,12 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
     return this._hasPanelContent() && !this._layoutService.isXs();
   });
 
+  // On narrow screens (600px–900px) float the inspector as a slide-over drawer
+  // instead of compressing the center task list.
+  readonly isSlideOver = computed<boolean>(
+    () => this.isOpen() && this._uiTaskSelectionService.isNarrowLayout(),
+  );
+
   // Resize functionality
   readonly currentWidth = signal<number>(RIGHT_PANEL_CONFIG.DEFAULT_WIDTH);
   readonly isResizing = signal(false);
@@ -188,6 +198,7 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
   // Close button drag detection
   private _closeButtonDragStart = { x: 0, y: 0 };
   private _isCloseButtonDragCandidate = false;
+  private _didDragCloseButton = false;
 
   /**
    * How much of the row is available to the panel right now — half of it.
@@ -409,6 +420,7 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
     }
 
     // Delegate to task service and layout service to close the panel
+    this._uiTaskSelectionService.clearSelection();
     this._taskService.setSelectedId(null);
     this._layoutService.hideNotes();
     this._layoutService.hideAddTaskPanel();
@@ -543,12 +555,15 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
   onCloseButtonPointerDown(event: PointerEvent): void {
     this._closeButtonDragStart = { x: event.clientX, y: event.clientY };
     this._isCloseButtonDragCandidate = true;
+    this._didDragCloseButton = false;
 
     const onMove = (moveEvent: PointerEvent): void => {
       if (!this._isCloseButtonDragCandidate) return;
       const deltaX = Math.abs(moveEvent.clientX - this._closeButtonDragStart.x);
       const deltaY = Math.abs(moveEvent.clientY - this._closeButtonDragStart.y);
       if (deltaX > DRAG_CONFIG.THRESHOLD_PX || deltaY > DRAG_CONFIG.THRESHOLD_PX) {
+        this._isCloseButtonDragCandidate = false;
+        this._didDragCloseButton = true;
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
         // Start pointer-based resize session
@@ -565,8 +580,6 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
 
     document.addEventListener('pointermove', onMove, { passive: false });
     document.addEventListener('pointerup', onUp, { passive: true });
-
-    event.preventDefault();
   }
 
   // Centralized listener/body style handling to keep logic tidy
@@ -591,17 +604,12 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
     document.body.style.setProperty('touch-action', '');
   }
 
-  onCloseButtonPointerUp(event: PointerEvent): void {
-    if (this.isResizing()) {
-      this._isCloseButtonDragCandidate = false;
+  onCloseButtonClick(): void {
+    if (this.isResizing() || this._didDragCloseButton) {
+      this._didDragCloseButton = false;
       return;
     }
-    const dx = Math.abs(event.clientX - this._closeButtonDragStart.x);
-    const dy = Math.abs(event.clientY - this._closeButtonDragStart.y);
-    if (dx < DRAG_CONFIG.THRESHOLD_PX && dy < DRAG_CONFIG.THRESHOLD_PX) {
-      this.close();
-    }
-    this._isCloseButtonDragCandidate = false;
+    this.close();
   }
 
   private _saveWidthToStorage(): void {

@@ -31,14 +31,20 @@
 }
 
 :host header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--tt-bg-main);
+  border-bottom: 1px solid var(--tt-border);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-half) var(--s);
-  margin-top: var(--s);
-  padding: var(--s) 0 var(--s-half);
+  margin-top: 0;
+  padding: 10px 0 8px;
 
   @include mq(xs, max) {
+    position: static;
     margin-top: 0;
     padding: var(--s) 0 var(--s-half);
   }
@@ -140,36 +146,33 @@
 
 .normal-tasks-items,
 .deadline-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-height: var(--planner-item-height);
   flex-grow: 1;
 }
 
 .scheduled-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-height: calc(var(--planner-item-height) * 0.5);
   flex-grow: 1;
 }
 
-// Rows read like the main task list: hairline-separated with no gap by
-// default; boxed themes set --task-list-row-gap and --task-separator: none.
-// The item components draw their own box border, so their top/bottom edge
-// goes through --task-row-edge (separator when flat, box border when boxed).
 .normal-tasks-items > :not(.empty),
 .deadline-items > :not(.empty) {
-  margin-bottom: var(--task-list-row-gap);
-  border-top: var(--task-row-edge);
-
-  &:last-child {
-    border-bottom: var(--task-row-edge);
-  }
+  margin-bottom: 0;
 }
 
 // Scheduled rows are wrappers without a box of their own.
 .scheduled-items > .scheduled-item {
-  margin-bottom: var(--task-list-row-gap);
-  border-top: var(--task-separator);
+  margin-bottom: 0;
+  border-top: none;
 
   &:last-child {
-    border-bottom: var(--task-separator);
+    border-bottom: none;
   }
 }
 
@@ -179,23 +182,23 @@
 
   &.Task .time {
     cursor: pointer;
-    border-radius: 50%;
-    background: var(--task-c-bg);
+    border-radius: var(--tt-radius);
+    background: var(--tt-bg-surface);
+    border: 1px solid var(--tt-border);
   }
 
   .time {
     text-align: center;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    margin-right: var(--s-half);
+    border-radius: var(--tt-radius);
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    margin-right: 6px;
     flex-grow: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-
-    font-size: var(--planner-font-size-smaller-mobile);
+    font-size: var(--tt-font-xs);
 
     @include mq(xs) {
       font-size: var(--planner-font-size-smaller);

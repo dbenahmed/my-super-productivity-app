@@ -1,9 +1,10 @@
 @use '../../../../styles/_globals.scss' as *;
 
 :host {
-  //border: 1px solid var(--c-light-20);
-  @include extraBorder();
-  border-radius: 8px;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg-surface);
+  box-shadow: var(--tt-shadow-none);
   min-height: 200px;
   min-width: 280px;
   flex-grow: 1;

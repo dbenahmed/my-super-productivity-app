@@ -1,0 +1,424 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDropList,
+  CdkDropListGroup,
+} from '@angular/cdk/drag-drop';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
+import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
+import {
+  selectAllProjects,
+  selectArchivedProjectIds,
+} from '../project/store/project.selectors';
+import {
+  selectStartOfNextDayDiffMs,
+  selectTodayStr,
+} from '../../root-store/app-state/app-state.selectors';
+import { TagService } from '../tag/tag.service';
+import { TaskService } from '../tasks/task.service';
+import { AiHandoffService } from '../tasks/ai-handoff.service';
+import { UiTaskSelectionService } from '../../core-ui/layout/ui-task-selection.service';
+import { DoneToggleComponent } from '../../ui/done-toggle/done-toggle.component';
+import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
+import { LocalDateStrPipe } from '../../ui/pipes/local-date-str.pipe';
+import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
+import { getDurationTier } from '../tasks/task-list/task-list-ui-control.service';
+import { getTaskPriority } from '../tasks/task-priority.const';
+import { Task, TaskCopy, TaskWithSubTasks } from '../tasks/task.model';
+import { Project } from '../project/project.model';
+import { Tag } from '../tag/tag.model';
+import { IMPORTANT_TAG, URGENT_TAG } from '../tag/tag.const';
+import { dragDelayForTouch } from '../../util/input-intent';
+import { isDBDateStr } from '../../util/get-db-date-str';
+import {
+  classifyTaskQuadrant,
+  EISENHOWER_QUADRANTS,
+  EisenhowerDateFilter,
+  EisenhowerGroupBy,
+  EisenhowerMatrixEntry,
+  EisenhowerMatrixService,
+  EisenhowerSortBy,
+  EisenhowerTaskGroup,
+  groupMatrixEntries,
+  matchesMatrixDateFilter,
+  QuadrantId,
+  QuadrantMeta,
+  sortMatrixEntries,
+  sortMatrixTasks,
+  sumEntryEstimateMs,
+} from './eisenhower-matrix.service';
+
+interface QuadrantViewModel {
+  meta: QuadrantMeta;
+  groupBy: EisenhowerGroupBy;
+  tasks: TaskWithSubTasks[];
+  groups: EisenhowerTaskGroup[];
+  reorderableGroupKeys: string[];
+  totalEstimateMs: number;
+}
+
+const GROUP_BY_OPTIONS: readonly {
+  value: EisenhowerGroupBy;
+  label: string;
+  icon: string;
+}[] = [
+  { value: 'none', label: 'No Grouping', icon: 'view_agenda' },
+  { value: 'project', label: 'Group by Project', icon: 'folder' },
+  { value: 'tag', label: 'Group by Tag', icon: 'label' },
+  { value: 'dueDate', label: 'Group by Due Date', icon: 'event' },
+  { value: 'priority', label: 'Group by Priority', icon: 'flag' },
+];
+
+const SORT_OPTIONS: readonly { value: EisenhowerSortBy; label: string }[] = [
+  { value: 'default', label: 'Default' },
+  { value: 'priority', label: 'Priority' },
+  { value: 'dueDate', label: 'Due Date' },
+  { value: 'quickest', label: 'Quickest First' },
+  { value: 'longest', label: 'Longest First' },
+  { value: 'title', label: 'Title (A–Z)' },
+];
+
+const DATE_FILTER_OPTIONS: readonly { value: EisenhowerDateFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'today', label: 'Today' },
+  { value: 'next7Days', label: 'Next 7 Days' },
+  { value: 'overdue', label: 'Overdue' },
+];
+
+@Component({
+  selector: 'eisenhower-matrix',
+  standalone: true,
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    CdkDropListGroup,
+    CdkDropList,
+    CdkDrag,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatTooltip,
+    DoneToggleComponent,
+    MsToStringPipe,
+    LocalDateStrPipe,
+  ],
+  templateUrl: './eisenhower-matrix.component.html',
+  styleUrl: './eisenhower-matrix.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EisenhowerMatrixComponent {
+  private readonly _store = inject(Store);
+  private readonly _tagService = inject(TagService);
+  private readonly _taskService = inject(TaskService);
+  private readonly _uiSelection = inject(UiTaskSelectionService);
+  private readonly _trackingInterval = inject(GlobalTrackingIntervalService);
+  readonly matrixService = inject(EisenhowerMatrixService);
+  readonly aiHandoffService = inject(AiHandoffService);
+  readonly hideAiWaiting = signal(false);
+
+  readonly groupByOptions = GROUP_BY_OPTIONS;
+  readonly sortOptions = SORT_OPTIONS;
+  readonly dateFilterOptions = DATE_FILTER_OPTIONS;
+  readonly dragDelayForTouch = dragDelayForTouch;
+  readonly todayDateStr = this._trackingInterval.todayDateStr;
+  readonly currentTaskId = this._taskService.currentTaskId;
+  readonly selectedTaskId = this._uiSelection.selectedTaskId;
+
+  readonly openAddQuadrant = signal<QuadrantId | null>(null);
+  readonly addDrafts = signal<Record<QuadrantId, string>>({
+    Q1: '',
+    Q2: '',
+    Q3: '',
+    Q4: '',
+  });
+
+  private readonly _allTasks = this._store.selectSignal(selectAllTasksWithSubTasks);
+  private readonly _archivedProjectIds = this._store.selectSignal(
+    selectArchivedProjectIds,
+  );
+  private readonly _projects = this._store.selectSignal(selectAllProjects);
+  private readonly _todayStr = this._store.selectSignal(selectTodayStr);
+  private readonly _startOfNextDayDiffMs = this._store.selectSignal(
+    selectStartOfNextDayDiffMs,
+  );
+
+  readonly projectsById = computed<ReadonlyMap<string, Project>>(
+    () => new Map(this._projects().map((p) => [p.id, p])),
+  );
+
+  readonly tagsById = computed<ReadonlyMap<string, Tag>>(
+    () => new Map(this._tagService.tags().map((t) => [t.id, t])),
+  );
+
+  readonly activeSortLabel = computed(
+    () =>
+      SORT_OPTIONS.find((o) => o.value === this.matrixService.sortBy())?.label ??
+      'Default',
+  );
+
+  readonly quadrants = computed<QuadrantViewModel[]>(() => {
+    const allParents = this._allTasks();
+    const archivedIds = this._archivedProjectIds();
+    const showDone = this.matrixService.showDone();
+    const hideAi = this.hideAiWaiting();
+    const dateFilter = this.matrixService.dateFilter();
+    const sortBy = this.matrixService.sortBy();
+    const groupByMap = this.matrixService.groupByByQuadrant();
+    const projectsById = this.projectsById();
+    const tagsById = this.tagsById();
+    const todayStr = this._todayStr() || this.todayDateStr();
+    const diffMs = this._startOfNextDayDiffMs() ?? 0;
+
+    const pinnedByQ: Record<QuadrantId, EisenhowerMatrixEntry[]> = {
+      Q1: [],
+      Q2: [],
+      Q3: [],
+      Q4: [],
+    };
+    const unpinnedByQ: Record<QuadrantId, EisenhowerMatrixEntry[]> = {
+      Q1: [],
+      Q2: [],
+      Q3: [],
+      Q4: [],
+    };
+
+    for (const parent of allParents) {
+      if (parent.projectId && archivedIds.has(parent.projectId)) continue;
+
+      const parentDateMatches = matchesMatrixDateFilter(
+        parent,
+        dateFilter,
+        todayStr,
+        diffMs,
+      );
+      const parentVisible =
+        (showDone || !parent.isDone) &&
+        (!hideAi || !this.aiHandoffService.isWaitingOnAi(parent)) &&
+        parentDateMatches;
+      const parentQuadrant = parentVisible ? classifyTaskQuadrant(parent) : null;
+
+      const subsByQ: Record<QuadrantId, Task[]> = {
+        Q1: [],
+        Q2: [],
+        Q3: [],
+        Q4: [],
+      };
+      for (const sub of parent.subTasks ?? []) {
+        if (sub.projectId && archivedIds.has(sub.projectId)) continue;
+        if (!showDone && sub.isDone) continue;
+        if (hideAi && this.aiHandoffService.isWaitingOnAi(sub)) continue;
+        const hasOwnDate = !!(sub.dueWithTime || (sub.dueDay && isDBDateStr(sub.dueDay)));
+        const subDateMatches = hasOwnDate
+          ? matchesMatrixDateFilter(sub, dateFilter, todayStr, diffMs)
+          : parentDateMatches;
+        if (!subDateMatches) continue;
+        subsByQ[classifyTaskQuadrant(sub)].push(sub);
+      }
+
+      for (const meta of EISENHOWER_QUADRANTS) {
+        const qId = meta.id;
+        const isParentNative = parentQuadrant === qId;
+        const qSubs = subsByQ[qId];
+        if (!isParentNative && qSubs.length === 0) continue;
+
+        const pinnedSubs = sortMatrixTasks(
+          qSubs.filter((s) => this.matrixService.isPinned(s.id)),
+          sortBy,
+        );
+        const nestedSubs = sortMatrixTasks(
+          qSubs.filter((s) => !this.matrixService.isPinned(s.id)),
+          sortBy,
+        );
+
+        for (const sub of pinnedSubs) {
+          pinnedByQ[qId].push({
+            task: { ...sub, subTasks: [] },
+            visibleSubTasks: [],
+            isContextParent: false,
+            parentTitle: parent.title,
+          });
+        }
+
+        if (isParentNative || nestedSubs.length > 0) {
+          const entry: EisenhowerMatrixEntry = {
+            task: parent,
+            visibleSubTasks: nestedSubs,
+            isContextParent: !isParentNative,
+          };
+          if (isParentNative && this.matrixService.isPinned(parent.id)) {
+            pinnedByQ[qId].push(entry);
+          } else {
+            unpinnedByQ[qId].push(entry);
+          }
+        }
+      }
+    }
+
+    const customOrderMap = this.matrixService.customGroupOrder();
+
+    return EISENHOWER_QUADRANTS.map((meta) => {
+      const sortedPinned = sortMatrixEntries(pinnedByQ[meta.id], sortBy);
+      const sortedUnpinned = sortMatrixEntries(unpinnedByQ[meta.id], sortBy);
+      const groupBy = groupByMap[meta.id];
+      const baseGroups =
+        sortedUnpinned.length > 0
+          ? groupMatrixEntries(sortedUnpinned, groupBy, {
+              projectsById,
+              tagsById,
+              todayStr,
+              startOfNextDayDiffMs: diffMs,
+              customGroupOrder: customOrderMap[`${meta.id}:${groupBy}`],
+            })
+          : [];
+      const groups: EisenhowerTaskGroup[] =
+        sortedPinned.length > 0
+          ? [
+              {
+                key: 'pinned',
+                label: 'Pinned',
+                color: null,
+                tasks: sortedPinned.map((e) => e.task),
+                entries: sortedPinned,
+                totalEstimateMs: sortedPinned.reduce(
+                  (sum, e) => sum + sumEntryEstimateMs(e),
+                  0,
+                ),
+              },
+              ...baseGroups,
+            ]
+          : baseGroups;
+      const allEntries = [...sortedPinned, ...sortedUnpinned];
+      const totalEstimateMs = allEntries.reduce(
+        (sum, e) => sum + sumEntryEstimateMs(e),
+        0,
+      );
+      return {
+        meta,
+        groupBy,
+        tasks: allEntries.map((e) => e.task),
+        groups,
+        reorderableGroupKeys: groupBy === 'none' ? [] : baseGroups.map((g) => g.key),
+        totalEstimateMs,
+      };
+    });
+  });
+
+  groupByLabel(groupBy: EisenhowerGroupBy): string {
+    switch (groupBy) {
+      case 'project':
+        return 'Project';
+      case 'tag':
+        return 'Tag';
+      case 'dueDate':
+        return 'Due Date';
+      case 'priority':
+        return 'Priority';
+      default:
+        return 'Group';
+    }
+  }
+
+  onDrop(
+    targetQuadrant: QuadrantId,
+    ev: CdkDragDrop<QuadrantId, QuadrantId, TaskCopy>,
+  ): void {
+    const task = ev.item.data;
+    if (!task) return;
+    if (classifyTaskQuadrant(task) === targetQuadrant) return;
+    this.matrixService.moveTaskToQuadrant(task, targetQuadrant);
+  }
+
+  selectTask(task: Readonly<TaskCopy>, ev: MouseEvent): void {
+    const target = ev.target as Element | null;
+    if (target?.closest('button, input, done-toggle')) return;
+    this._uiSelection.selectTask(task.id);
+  }
+
+  toggleDone(task: Readonly<TaskCopy>): void {
+    if (task.isDone) {
+      this._taskService.setUnDone(task.id);
+    } else {
+      this._taskService.setDone(task.id);
+    }
+  }
+
+  toggleTimer(task: Readonly<TaskCopy>, ev: MouseEvent): void {
+    ev.stopPropagation();
+    if (this.currentTaskId() === task.id) {
+      this._taskService.pauseCurrent();
+    } else if (!task.isDone && !task.subTaskIds?.length) {
+      this._taskService.setCurrentId(task.id);
+    }
+  }
+
+  togglePin(task: Readonly<TaskCopy>, ev: MouseEvent): void {
+    ev.stopPropagation();
+    this.matrixService.togglePin(task.id);
+  }
+
+  toggleParentExpanded(quadrantId: QuadrantId, taskId: string, ev: MouseEvent): void {
+    ev.stopPropagation();
+    this.matrixService.toggleParentCollapsed(quadrantId, taskId);
+  }
+
+  moveGroup(
+    quadrantId: QuadrantId,
+    groupBy: EisenhowerGroupBy,
+    visibleKeys: readonly string[],
+    groupKey: string,
+    delta: -1 | 1,
+    ev: MouseEvent,
+  ): void {
+    ev.stopPropagation();
+    this.matrixService.moveGroupOrder(quadrantId, groupBy, visibleKeys, groupKey, delta);
+  }
+
+  openQuickAdd(quadrantId: QuadrantId): void {
+    this.openAddQuadrant.set(this.openAddQuadrant() === quadrantId ? null : quadrantId);
+  }
+
+  updateDraft(quadrantId: QuadrantId, value: string): void {
+    this.addDrafts.update((curr) => ({ ...curr, [quadrantId]: value }));
+  }
+
+  submitQuickAdd(quadrantId: QuadrantId): void {
+    const text = this.addDrafts()[quadrantId]?.trim();
+    if (!text) return;
+    this.matrixService.addTaskToQuadrant(text, quadrantId);
+    this.updateDraft(quadrantId, '');
+  }
+
+  durationTier(task: Readonly<TaskCopy>): string | null {
+    return getDurationTier(task.timeEstimate);
+  }
+
+  priorityLevel(task: Readonly<TaskCopy>): number | null {
+    return getTaskPriority(task.priority);
+  }
+
+  visibleTags(task: Readonly<TaskCopy>): Tag[] {
+    const tagsById = this.tagsById();
+    return (task.tagIds ?? [])
+      .filter((id) => id !== IMPORTANT_TAG.id && id !== URGENT_TAG.id)
+      .map((id) => tagsById.get(id))
+      .filter((t): t is Tag => !!t)
+      .slice(0, 2);
+  }
+
+  projectFor(task: Readonly<TaskCopy>): Project | undefined {
+    return task.projectId ? this.projectsById().get(task.projectId) : undefined;
+  }
+}

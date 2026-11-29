@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Store } from '@ngrx/store';
 import { DateService } from '../../core/date/date.service';
 import { PlannerActions } from './store/planner.actions';
@@ -15,6 +21,31 @@ import { selectPlannerDayMap } from './store/planner.selectors';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { combineLatest } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
+import { ArrangeTasksPanelComponent } from '../schedule/arrange-tasks-panel/arrange-tasks-panel.component';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+
+const PLANNER_ARRANGE_LS_KEY = 'sp_tt_planner_arrange_open';
+
+const readInitialPlannerArrangeState = (): boolean => {
+  try {
+    const saved = localStorage.getItem(PLANNER_ARRANGE_LS_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage errors
+  }
+  return typeof window !== 'undefined' ? window.innerWidth >= 1024 : false;
+};
+
+const savePlannerArrangeState = (isOpen: boolean): void => {
+  try {
+    localStorage.setItem(PLANNER_ARRANGE_LS_KEY, String(isOpen));
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 @Component({
   selector: 'planner',
@@ -24,8 +55,12 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
   imports: [
     CdkDropListGroup,
     PlannerPlanViewComponent,
+    ArrangeTasksPanelComponent,
     CdkScrollable,
     PlannerCalendarNavComponent,
+    MatIconButton,
+    MatIcon,
+    MatTooltip,
   ],
 })
 export class PlannerComponent {
@@ -36,6 +71,20 @@ export class PlannerComponent {
   layoutService = inject(LayoutService);
 
   readonly T = T;
+  readonly isArrangeTasksOpen = signal<boolean>(readInitialPlannerArrangeState());
+
+  toggleArrangeTasks(): void {
+    this.isArrangeTasksOpen.update((open) => {
+      const next = !open;
+      savePlannerArrangeState(next);
+      return next;
+    });
+  }
+
+  closeArrangeTasks(): void {
+    this.isArrangeTasksOpen.set(false);
+    savePlannerArrangeState(false);
+  }
 
   private _days = toSignal(this._plannerService.days$, { initialValue: [] });
   private _plannerDayMap = toSignal(this._store.select(selectPlannerDayMap), {

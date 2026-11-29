@@ -41,6 +41,8 @@ import { SnackService } from '../../core/snack/snack.service';
 import { DOCS_URL, IS_DONATION_UI_RESTRICTED } from '../../app.constants';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 import { openBuildPluginDialog } from '../../plugins/ui/dialog-build-plugin/open-build-plugin-dialog';
+import { BoardsService } from '../../features/boards/boards.service';
+import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 
 @Injectable({
   providedIn: 'root',
@@ -58,6 +60,8 @@ export class MagicNavConfigService {
   private readonly _configService = inject(GlobalConfigService);
   private readonly _snackService = inject(SnackService);
   private readonly _router = inject(Router);
+  private readonly _boardsService = inject(BoardsService);
+  private readonly _uiHelperService = inject(UiHelperService);
 
   // Simple state signals
   private readonly _isProjectsExpanded = signal(
@@ -274,10 +278,35 @@ export class MagicNavConfigService {
         : []),
       {
         type: 'menu',
-        id: 'help',
-        label: T.MH.HELP,
-        icon: 'help_center',
+        id: 'more-actions',
+        label: T.G.MORE_ACTIONS,
+        icon: 'more_horiz',
         children: [
+          {
+            type: 'action',
+            id: 'zoom-in',
+            label: 'Zoom In',
+            icon: 'zoom_in',
+            action: () => this._uiHelperService.zoomBy(0.1),
+          },
+          {
+            type: 'action',
+            id: 'zoom-out',
+            label: 'Zoom Out',
+            icon: 'zoom_out',
+            action: () => this._uiHelperService.zoomBy(-0.1),
+          },
+          {
+            type: 'action',
+            id: 'zoom-reset',
+            label: 'Reset Zoom (100%)',
+            icon: 'center_focus_strong',
+            action: () => this._uiHelperService.zoomTo(1),
+          },
+          {
+            type: 'separator',
+            id: 'more-actions-sep-1',
+          },
           {
             type: 'href',
             id: 'help-online',
@@ -362,11 +391,11 @@ export class MagicNavConfigService {
     fullModeByDefault: true,
     showLabels: true,
     resizable: true,
-    minWidth: 190,
-    maxWidth: 400,
-    defaultWidth: 260,
-    collapseThreshold: 150,
-    expandThreshold: 180,
+    minWidth: 170,
+    maxWidth: 360,
+    defaultWidth: 204,
+    collapseThreshold: 140,
+    expandThreshold: 170,
   }));
 
   // Simple action handler
@@ -404,6 +433,26 @@ export class MagicNavConfigService {
       });
     }
 
+    if (this.isPlannerEnabled()) {
+      items.push({
+        type: 'route',
+        id: 'planner',
+        label: 'Next 7 Days',
+        icon: 'date_range',
+        route: '/planner',
+        featureConfigKey: 'isPlannerEnabled',
+        tourClass: 'tour-planner',
+      });
+    }
+
+    items.push({
+      type: 'action',
+      id: 'smart-all-tasks',
+      label: T.F.BOARDS.V.ALL_TASKS_TITLE,
+      icon: 'checklist',
+      action: () => this._boardsService.openAllTasksList(),
+    });
+
     if (inboxContext) {
       items.push({
         type: 'workContext',
@@ -417,34 +466,30 @@ export class MagicNavConfigService {
       });
     }
 
-    return items;
-  }
-
-  private _buildMainRoutesItems(): NavItem[] {
-    const items: NavItem[] = [];
-
-    if (this.isPlannerEnabled()) {
-      items.push({
-        type: 'route',
-        id: 'planner',
-        label: T.MH.PLANNER,
-        icon: NAV_SECTION_ICON.PLANNER,
-        route: '/planner',
-        featureConfigKey: 'isPlannerEnabled',
-        tourClass: 'tour-planner',
-      });
-    }
+    items.push({
+      type: 'route',
+      id: 'smart-eisenhower',
+      label: T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX,
+      icon: NAV_SECTION_ICON.EISENHOWER,
+      route: '/eisenhower',
+    });
 
     if (this.isSchedulerEnabled()) {
       items.push({
         type: 'route',
         id: 'schedule',
-        label: T.MH.SCHEDULE,
-        icon: NAV_SECTION_ICON.SCHEDULE,
+        label: 'Calendar',
+        icon: 'calendar_month',
         route: '/schedule',
         featureConfigKey: 'isSchedulerEnabled',
       });
     }
+
+    return items;
+  }
+
+  private _buildMainRoutesItems(): NavItem[] {
+    const items: NavItem[] = [];
 
     if (this.isHabitsEnabled()) {
       items.push({
