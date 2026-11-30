@@ -41,7 +41,7 @@ try {
 
     if (-not (Test-PortOpen -Port 4200)) {
         Write-Host 'Waiting for http://localhost:4200...'
-        $deadline = (Get-Date).AddSeconds(120)
+        $deadline = (Get-Date).AddMinutes(10)
         while (-not (Test-PortOpen -Port 4200)) {
             if ($serverProc -and $serverProc.HasExited) {
                 throw "Dev server exited unexpectedly (exit code $($serverProc.ExitCode))."
