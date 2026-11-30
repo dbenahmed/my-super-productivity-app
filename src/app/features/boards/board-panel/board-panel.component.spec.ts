@@ -54,6 +54,7 @@ import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
 import { selectAllTagIds } from '../../tag/store/tag.reducer';
 import { AddTaskBarComponent } from '../../tasks/add-task-bar/add-task-bar.component';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { AiHandoffService } from '../../tasks/ai-handoff.service';
 
 // The tags the tests' rules name exist; the guard against missing tags has
 // its own tests.
@@ -109,6 +110,10 @@ const PLANNER_TASK_PROVIDERS = [
   {
     provide: DateAdapter,
     useValue: { getFirstDayOfWeek: () => 1, getDayOfWeek: () => 1 },
+  },
+  {
+    provide: AiHandoffService,
+    useValue: { isWaitingOnAi: () => false },
   },
 ];
 

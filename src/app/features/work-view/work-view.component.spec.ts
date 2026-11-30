@@ -62,6 +62,7 @@ import { getEndOfTodayTime } from '../tasks/util/later-today-window';
 import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component';
 import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
 import { ScheduledDateGroupPipe } from '../../ui/pipes/scheduled-date-group.pipe';
+import { AiHandoffService } from '../tasks/ai-handoff.service';
 
 /** `listmodelid` of every task-list created while rendering the real template. */
 const createdTaskListIds: (string | null)[] = [];
@@ -165,6 +166,7 @@ const configureWorkViewTestBed = (
           ...overrides.taskService,
         },
       },
+      { provide: AiHandoffService, useValue: { isWaitingOnAi: () => false } },
       {
         provide: TaskArchiveOrchestratorService,
         useValue: {

@@ -2,7 +2,7 @@ import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.servi
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { DragDropRegistry } from '@angular/cdk/drag-drop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { By } from '@angular/platform-browser';
@@ -17,6 +17,7 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { ScheduleExternalDragService } from '../../features/schedule/schedule-week/schedule-external-drag.service';
 import { NavActionItem, NavConfig, NavPluginItem } from './magic-side-nav.model';
 import { HISTORY_STATE } from '../../app.constants';
+import { FocusModeService } from '../../features/focus-mode/focus-mode.service';
 
 describe('MagicSideNavComponent', () => {
   let fixture: ComponentFixture<MagicSideNavComponent>;
@@ -30,6 +31,11 @@ describe('MagicSideNavComponent', () => {
     areInitialTreesReady: ReturnType<typeof signal<boolean>>;
     isProjectsExpanded: ReturnType<typeof signal<boolean>>;
     isTagsExpanded: ReturnType<typeof signal<boolean>>;
+    isViewsExpanded: ReturnType<typeof signal<boolean>>;
+    isSchedulerEnabled: ReturnType<typeof signal<boolean>>;
+    isSearchEnabled: ReturnType<typeof signal<boolean>>;
+    isFocusModeEnabled: ReturnType<typeof signal<boolean>>;
+    moreActionsItems: ReturnType<typeof signal<NavActionItem[]>>;
     onNavItemClick: jasmine.Spy;
   };
   let routerMock: { events: typeof EMPTY; currentNavigation: jasmine.Spy };
@@ -61,6 +67,11 @@ describe('MagicSideNavComponent', () => {
       areInitialTreesReady: signal(false),
       isProjectsExpanded: signal(false),
       isTagsExpanded: signal(false),
+      isViewsExpanded: signal(false),
+      isSchedulerEnabled: signal(false),
+      isSearchEnabled: signal(false),
+      isFocusModeEnabled: signal(false),
+      moreActionsItems: signal([]),
       onNavItemClick: jasmine.createSpy('onNavItemClick'),
     };
     spyOn(window, 'matchMedia').and.callFake(
@@ -110,6 +121,7 @@ describe('MagicSideNavComponent', () => {
           useValue: { isAllDataLoadedInitially$: of(false) },
         },
         { provide: Router, useValue: routerMock },
+        { provide: ActivatedRoute, useValue: {} },
         { provide: DragDropRegistry, useValue: { pointerUp: EMPTY } },
         {
           provide: ScheduleExternalDragService,
@@ -118,6 +130,13 @@ describe('MagicSideNavComponent', () => {
             activeDragRef: signal(null),
             setActiveTask: jasmine.createSpy('setActiveTask'),
             setCancelNextDrop: jasmine.createSpy('setCancelNextDrop'),
+          },
+        },
+        {
+          provide: FocusModeService,
+          useValue: {
+            isOverlayShown: signal(false),
+            closeOverlay: jasmine.createSpy('closeOverlay'),
           },
         },
       ],

@@ -29,6 +29,7 @@ import { JiraElectronBridgeService } from '../../features/issue/providers/jira/j
 import { MatDialog } from '@angular/material/dialog';
 import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
 import { SnackParams } from '../snack/snack.model';
+import { AutoZipBackupSchedulerService } from '../../imex/file-imex/auto-zip-backup-scheduler.service';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -163,6 +164,10 @@ describe('StartupService', () => {
         { provide: LegacySupDbService, useValue: legacySupDbServiceSpy },
         { provide: DataInitStateService, useValue: dataInitStateServiceSpy },
         { provide: CustomThemeService, useValue: customThemeServiceSpy },
+        {
+          provide: AutoZipBackupSchedulerService,
+          useValue: jasmine.createSpyObj('AutoZipBackupSchedulerService', ['init']),
+        },
         provideMockStore({
           selectors: [
             { selector: selectSyncConfig, value: { syncProvider: null } },

@@ -40,6 +40,7 @@ import { PlannerService } from '../../planner/planner.service';
 import { AddSubtaskInputService } from '../add-subtask-input/add-subtask-input.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { TaskMultiSelectService } from '../task-multi-select.service';
+import { AiHandoffService } from '../ai-handoff.service';
 
 describe('TaskComponent shortcut handling', () => {
   let fixture: import('@angular/core/testing').ComponentFixture<TaskComponent>;
@@ -185,6 +186,7 @@ describe('TaskComponent shortcut handling', () => {
           ]),
         },
         { provide: Store, useValue: storeSpy },
+        { provide: AiHandoffService, useValue: { isWaitingOnAi: () => false } },
         {
           provide: SnackService,
           useValue: jasmine.createSpyObj('SnackService', ['open']),

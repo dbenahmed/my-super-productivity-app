@@ -29,6 +29,7 @@ import {
 import { WorkContextType } from '../../work-context/work-context.model';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { InlineInputComponent } from '../../../ui/inline-input/inline-input.component';
+import { AiHandoffService } from '../../tasks/ai-handoff.service';
 
 const makeTask = (overrides: Partial<TaskCopy> = {}): TaskCopy =>
   ({
@@ -118,6 +119,7 @@ describe('PlannerTaskComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: TaskService, useValue: taskServiceMock },
+        { provide: AiHandoffService, useValue: { isWaitingOnAi: () => false } },
         { provide: TaskSchedulingService, useValue: taskSchedulingMock },
         {
           provide: GlobalConfigService,

@@ -23,6 +23,7 @@ import { ImportEncryptionHandlerService } from '../sync/import-encryption-handle
 import { PluginService } from '../../plugins/plugin.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 import { DialogBackupsListComponent } from '../local-backup/dialog-backups-list/dialog-backups-list.component';
+import { FullBackupBundleService } from './full-backup-bundle.service';
 
 describe('FileImexComponent', () => {
   let component: FileImexComponent;
@@ -95,6 +96,14 @@ describe('FileImexComponent', () => {
         { provide: MatDialog, useValue: matDialogSpy },
         { provide: ImportEncryptionHandlerService, useValue: importEncryptionHandlerSpy },
         { provide: PluginService, useValue: pluginServiceSpy },
+        {
+          provide: FullBackupBundleService,
+          useValue: jasmine.createSpyObj('FullBackupBundleService', [
+            'buildFullBackupZip',
+            'parseFullBackupZip',
+            'restoreBundleExtras',
+          ]),
+        },
       ],
     }).compileComponents();
 
@@ -172,21 +181,14 @@ describe('FileImexComponent', () => {
   });
 
   describe('handleFileInput', () => {
-    let mockFileReader: any;
-    let mockFile: any;
+    let mockFile: File;
     let mockEvent: any;
     let mockFileInputElement: any;
 
     beforeEach(() => {
-      mockFileReader = {
-        readAsText: jasmine.createSpy(),
-        onload: null,
-        result: '{"mocked": "data"}',
-      };
-
-      spyOn(window as any, 'FileReader').and.returnValue(mockFileReader);
-
-      mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      mockFile = new File(['{"mocked": "data"}'], 'test.json', {
+        type: 'application/json',
+      });
 
       mockFileInputElement = {
         value: 'some-file.json',
@@ -211,10 +213,6 @@ describe('FileImexComponent', () => {
     it('should process file when file is selected', async () => {
       await component.handleFileInput(mockEvent);
 
-      expect(mockFileReader.readAsText).toHaveBeenCalledWith(mockFile);
-
-      mockFileReader.onload();
-
       expect(component['_processAndImportData']).toHaveBeenCalledWith(
         '{"mocked": "data"}',
       );
@@ -225,15 +223,22 @@ describe('FileImexComponent', () => {
 
       await component.handleFileInput(mockEvent);
 
-      expect(mockFileReader.readAsText).not.toHaveBeenCalled();
       expect(component['_processAndImportData']).not.toHaveBeenCalled();
     });
 
-    it('should set up file reader properly', async () => {
+    it('should route .zip files to _restoreZipBuffer', async () => {
+      const zipSpy = spyOn(component, '_restoreZipBuffer' as any).and.returnValue(
+        Promise.resolve(),
+      );
+      const zipFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'backup.zip', {
+        type: 'application/zip',
+      });
+      mockEvent.target.files.item.and.returnValue(zipFile);
+
       await component.handleFileInput(mockEvent);
 
-      expect(mockFileReader.readAsText).toHaveBeenCalledWith(mockFile);
-      expect(mockFileReader.onload).toBeDefined();
+      expect(zipSpy).toHaveBeenCalled();
+      expect(component['_processAndImportData']).not.toHaveBeenCalled();
     });
   });
 
@@ -460,6 +465,7 @@ describe('FileImexComponent', () => {
       expect(importers).toContain('FILE_IMEX.IMPORT_FROM_TICKTICK');
       expect(backup).toEqual([
         'FILE_IMEX.GROUP_BACKUP_RESTORE',
+        'Full Backup (.zip)',
         'FILE_IMEX.EXPORT_DATA',
         'FILE_IMEX.IMPORT_FROM_FILE',
         'FILE_IMEX.OPEN_IMPORT_FROM_URL_DIALOG',
