@@ -402,6 +402,7 @@
           [class.has-subtasks]="hasVisibleSubs"
           [attr.data-priority]="priorityLevel(task)"
           (click)="selectTask(task, $event)"
+          (contextmenu)="openContextMenu(task, $event)"
           [attr.data-testid]="'matrix-task-' + task.id"
         >
           <ng-container
@@ -443,6 +444,7 @@
                 [cdkDragData]="sub"
                 [cdkDragStartDelay]="dragDelayForTouch()"
                 (click)="selectTask(sub, $event)"
+                (contextmenu)="openContextMenu(sub, $event)"
                 [attr.data-testid]="'matrix-task-' + sub.id"
               >
                 <ng-container
@@ -496,6 +498,7 @@
   <done-toggle
     class="tt-matrix-card__done"
     [isDone]="task.isDone"
+    [isWontDo]="isWontDo(task)"
     [isCurrent]="currentTaskId() === task.id"
     (toggled)="toggleDone(task)"
   ></done-toggle>
@@ -590,3 +593,11 @@
     }
   </div>
 </ng-template>
+
+@if (contextMenuTask(); as ctxTask) {
+  <task-context-menu
+    #taskContextMenu
+    [isAdvancedControls]="true"
+    [task]="ctxTask"
+  ></task-context-menu>
+}

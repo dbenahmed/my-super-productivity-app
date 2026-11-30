@@ -1,4 +1,7 @@
-<div class="wrapper">
+<div
+  class="wrapper"
+  (contextmenu)="!isDialogMode() && openTaskMenu($event)"
+>
   <header class="task-title-wrapper">
     <task-title
       [resetToLastExternalValueTrigger]="task()"
@@ -18,6 +21,8 @@
       >
         <mat-icon>more_vert</mat-icon>
       </button>
+    }
+    @if (!isDialogMode()) {
       <task-context-menu
         [isAdvancedControls]="true"
         [task]="task()"
@@ -71,7 +76,46 @@
         <mat-icon>smart_toy</mat-icon>
         <span>{{ isWaitingOnAi() ? 'Waiting on AI' : 'Hand off to AI' }}</span>
       </button>
+
+      <button
+        type="button"
+        class="tt-wont-do-btn"
+        (click)="markWontDo()"
+        data-testid="inspector-wont-do-btn"
+      >
+        <mat-icon>block</mat-icon>
+        <span>{{ T.F.TASK.CMP.MARK_WONT_DO | translate }}</span>
+      </button>
     }
+
+    <button
+      type="button"
+      class="tt-inspector-action-btn"
+      [class.is-active]="task().isDone"
+      (click)="toggleDone()"
+      data-testid="inspector-toggle-done-btn"
+    >
+      <mat-icon>{{ task().isDone ? 'undo' : 'check' }}</mat-icon>
+      <span>{{
+        (task().isDone ? T.F.TASK.CMP.MARK_UNDONE : T.F.TASK.CMP.MARK_DONE) | translate
+      }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="tt-inspector-action-btn"
+      (click)="editCompleted()"
+      data-testid="inspector-complete-date-btn"
+    >
+      <mat-icon>event_available</mat-icon>
+      <span>{{
+        task().doneOn
+          ? (T.F.TASK.ADDITIONAL_INFO.COMPLETED_ON | translate) +
+            ' ' +
+            (task().doneOn | localeDate: 'short' : undefined : locale())
+          : 'Complete on date...'
+      }}</span>
+    </button>
 
     <div
       class="tt-priority-bar"

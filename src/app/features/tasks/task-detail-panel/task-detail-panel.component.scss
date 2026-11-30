@@ -205,7 +205,9 @@ progress-bar {
   }
 }
 
-.tt-ai-handoff-btn {
+.tt-ai-handoff-btn,
+.tt-wont-do-btn,
+.tt-inspector-action-btn {
   display: flex;
   align-items: center;
   gap: 8px;

@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -26,6 +27,8 @@ import { TaskService } from '../tasks/task.service';
 import { AiHandoffService } from '../tasks/ai-handoff.service';
 import { UiTaskSelectionService } from '../../core-ui/layout/ui-task-selection.service';
 import { DoneToggleComponent } from '../../ui/done-toggle/done-toggle.component';
+import { TaskContextMenuComponent } from '../tasks/task-context-menu/task-context-menu.component';
+import { isWontDoTask } from '../tasks/util/is-wont-do-task';
 import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
 import { LocalDateStrPipe } from '../../ui/pipes/local-date-str.pipe';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
@@ -120,6 +123,7 @@ const DATE_FILTER_OPTIONS: readonly { value: EisenhowerDateFilter; label: string
     MatMenuTrigger,
     MatTooltip,
     DoneToggleComponent,
+    TaskContextMenuComponent,
     MsToStringPipe,
     LocalDateStrPipe,
   ],
@@ -146,6 +150,8 @@ export class EisenhowerMatrixComponent {
   readonly selectedTaskId = this._uiSelection.selectedTaskId;
 
   readonly openAddQuadrant = signal<QuadrantId | null>(null);
+  readonly contextMenuTask = signal<TaskWithSubTasks | Task | null>(null);
+  readonly taskContextMenu = viewChild<TaskContextMenuComponent>('taskContextMenu');
   readonly addDrafts = signal<Record<QuadrantId, string>>({
     Q1: '',
     Q2: '',
@@ -447,6 +453,19 @@ export class EisenhowerMatrixComponent {
     const target = ev.target as Element | null;
     if (target?.closest('button, input, done-toggle')) return;
     this._uiSelection.selectTask(task.id);
+  }
+
+  openContextMenu(task: TaskWithSubTasks | Task, ev: MouseEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.contextMenuTask.set(task);
+    setTimeout(() => {
+      this.taskContextMenu()?.open(ev);
+    });
+  }
+
+  isWontDo(task: Readonly<TaskCopy>): boolean {
+    return isWontDoTask(task);
   }
 
   toggleDone(task: Readonly<TaskCopy>): void {

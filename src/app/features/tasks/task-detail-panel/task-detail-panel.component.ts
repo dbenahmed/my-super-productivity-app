@@ -115,7 +115,7 @@ import {
 } from '../add-subtask-input/add-subtask-input.component';
 import { findNextTaskAfterSubtree } from '../../../util/find-adjacent-focusable';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
-import { isWontDoTask } from '../util/is-wont-do-task';
+import { getWontDoChanges, isWontDoTask } from '../util/is-wont-do-task';
 import { hasModifierKey } from '@angular/cdk/keycodes';
 
 @Component({
@@ -695,12 +695,29 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   openTaskMenu(event: MouseEvent): void {
+    if (event.type === 'contextmenu') {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     const trigger = event.currentTarget;
     this.taskContextMenu()?.open(
       event,
       event.detail === 0,
       trigger instanceof HTMLElement ? trigger : undefined,
     );
+  }
+
+  markWontDo(): void {
+    this.taskService.update(this.task().id, getWontDoChanges(Date.now()));
+  }
+
+  toggleDone(): void {
+    const task = this.task();
+    if (task.isDone) {
+      this.taskService.setUnDone(task.id);
+    } else {
+      this.taskService.setDone(task.id);
+    }
   }
 
   estimateTime(): void {
@@ -901,7 +918,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   editCompleted(): void {
     const dialogRef = this._matDialog.open(DialogSelectDateTimeComponent, {
       data: {
-        dateTime: this.task().doneOn,
+        dateTime: this.task().doneOn ?? Date.now(),
       },
     });
 
@@ -911,6 +928,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
         // new date moves both; moving `doneOn` alone would complete it.
         const task = this.task();
         this.taskService.update(task.id, {
+          isDone: true,
           doneOn,
           ...(isWontDoTask(task) && { wontDoOn: doneOn }),
         });

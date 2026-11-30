@@ -103,7 +103,8 @@ import {
   PluginTaskContextMenuRegistryService,
 } from '../../../../plugins/plugin-task-context-menu-registry.service';
 import { PluginTaskContextMenuTarget } from '@super-productivity/plugin-api';
-import { getWontDoChanges } from '../../util/is-wont-do-task';
+import { getWontDoChanges, isWontDoTask } from '../../util/is-wont-do-task';
+import { DialogSelectDateTimeComponent } from '../../dialog-select-date-time/dialog-select-date-time.component';
 import { IssueSyncStateService } from '../../../issue/two-way-sync/issue-sync-state.service';
 import { PlainspaceHandoffService } from '../../../issue/providers/plainspace/plainspace-handoff.service';
 import { PlainspaceMember } from '../../../issue/providers/plainspace/plainspace-api.service';
@@ -678,6 +679,23 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   // Finishing as won't do still marks the task done; only the reason differs.
   setWontDo(): void {
     this._taskService.update(this.task.id, getWontDoChanges(Date.now()));
+  }
+
+  completeOnDate(): void {
+    const dialogRef = this._matDialog.open(DialogSelectDateTimeComponent, {
+      data: {
+        dateTime: this.task.doneOn ?? Date.now(),
+      },
+    });
+    dialogRef.afterClosed().subscribe((doneOn) => {
+      if (typeof doneOn === 'number') {
+        this._taskService.update(this.task.id, {
+          isDone: true,
+          doneOn,
+          ...(isWontDoTask(this.task) && { wontDoOn: doneOn }),
+        });
+      }
+    });
   }
 
   addToMyDay(): void {
