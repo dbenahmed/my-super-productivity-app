@@ -323,4 +323,91 @@ describe('GoogleDrive', () => {
       );
     });
   });
+
+  describe('native Android HTTP routing', () => {
+    it('routes Drive API calls and 204 deletes through nativeHttpExecutor without calling webFetch', async () => {
+      const nativeHttpExecutor = vi
+        .fn()
+        // Folder lookup (auto-parsed object data like CapacitorHttp)
+        .mockResolvedValueOnce({
+          status: 200,
+          headers: {},
+          data: { files: [{ id: 'folder-1', name: 'Super Productivity Sync' }] },
+        })
+        // Transient network glitch before file lookup succeeds
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Unable to resolve host "www.googleapis.com"'), {
+            code: 'UnknownHostException',
+          }),
+        )
+        // Retried file lookup succeeds
+        .mockResolvedValueOnce({
+          status: 200,
+          headers: {},
+          data: { files: [{ id: 'file-1', name: 'SYNC.json', version: '11' }] },
+        })
+        // File lookup inside removeFile succeeds
+        .mockResolvedValueOnce({
+          status: 200,
+          headers: {},
+          data: { files: [{ id: 'file-1', name: 'SYNC.json', version: '11' }] },
+        })
+        // DELETE returns 204 with null/empty data
+        .mockResolvedValueOnce({
+          status: 204,
+          headers: {},
+          data: '',
+        });
+
+      const { drive, fetchMock } = createDriveWithMocks(undefined, {
+        platformInfo: {
+          isNativePlatform: true,
+          isAndroidWebView: true,
+          isIosNative: false,
+        },
+        nativeHttpExecutor,
+      });
+
+      const rev = await drive.getFileRev('SYNC.json', '');
+      expect(rev).toEqual({ rev: '11' });
+
+      await expect(drive.removeFile('SYNC.json')).resolves.toBeUndefined();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(nativeHttpExecutor).toHaveBeenCalledTimes(5);
+    });
+
+    it('routes auth code token exchange through nativeHttpExecutor on Android', async () => {
+      const nativeHttpExecutor = vi.fn().mockResolvedValueOnce({
+        status: 200,
+        headers: {},
+        data: {
+          access_token: 'android-access',
+          refresh_token: 'android-refresh',
+          expires_in: 3600,
+        },
+      });
+
+      const { drive, fetchMock } = createDriveWithMocks(
+        { clientId: 'client-id-123' },
+        {
+          platformInfo: {
+            isNativePlatform: true,
+            isAndroidWebView: true,
+            isIosNative: false,
+          },
+          nativeHttpExecutor,
+        },
+      );
+
+      const helper = await drive.getAuthHelper();
+      const cfg = (await helper.verifyCodeChallenge!(
+        'android-auth-code',
+      )) as unknown as GoogleDrivePrivateCfg;
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(nativeHttpExecutor).toHaveBeenCalledTimes(1);
+      expect(cfg.accessToken).toBe('android-access');
+      expect(cfg.refreshToken).toBe('android-refresh');
+    });
+  });
 });

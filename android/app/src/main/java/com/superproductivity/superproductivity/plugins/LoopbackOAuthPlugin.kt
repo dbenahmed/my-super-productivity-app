@@ -87,10 +87,16 @@ class LoopbackOAuthPlugin : Plugin() {
                 try {
                     client.soTimeout = 5_000
                     val reader = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))
-                    val requestLine = reader.readLine() ?: ""
-                    val rawPath = requestLine.split(" ").getOrNull(1) ?: "/"
+                    val requestLine = reader.readLine()?.trim() ?: ""
+                    if (requestLine.isEmpty()) {
+                        continue
+                    }
 
-                    if (rawPath == "/favicon.ico") {
+                    val requestParts = requestLine.split(" ")
+                    val method = requestParts.getOrNull(0)?.uppercase() ?: ""
+                    val rawPath = requestParts.getOrNull(1) ?: "/"
+
+                    if (method == "HEAD" || rawPath == "/favicon.ico") {
                         val response = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
                         client.getOutputStream().write(response.toByteArray(StandardCharsets.UTF_8))
                         client.getOutputStream().flush()
@@ -102,6 +108,13 @@ class LoopbackOAuthPlugin : Plugin() {
                     val error = uri.getQueryParameter("error")
                     val errorDescription = uri.getQueryParameter("error_description")
                     val state = uri.getQueryParameter("state")
+
+                    if (code.isNullOrEmpty() && error.isNullOrEmpty()) {
+                        val response = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+                        client.getOutputStream().write(response.toByteArray(StandardCharsets.UTF_8))
+                        client.getOutputStream().flush()
+                        continue
+                    }
 
                     val payload = JSObject().apply {
                         if (code != null) put("code", code)
@@ -117,18 +130,22 @@ class LoopbackOAuthPlugin : Plugin() {
                     val html = """
                         <!doctype html>
                         <html>
-                        <head><meta charset="utf-8"><title>Authentication Complete</title></head>
+                        <head>
+                          <meta charset="utf-8">
+                          <meta http-equiv="refresh" content="0;url=$appDeepLink">
+                          <title>Authentication Complete</title>
+                        </head>
                         <body style="font-family:sans-serif;text-align:center;padding:32px;background:#141414;color:#eee">
                           <h2>Google sign-in received</h2>
                           <p>You can close this browser tab and return to Super Productivity.</p>
                           <p><a href="$appDeepLink" style="color:#6c9bff;font-size:16px">Return to Super Productivity</a></p>
+                          <script>window.location.replace("$appDeepLink");</script>
                         </body>
                         </html>
                     """.trimIndent()
                     val htmlBytes = html.toByteArray(StandardCharsets.UTF_8)
                     val httpResponse = buildString {
-                        append("HTTP/1.1 302 Found\r\n")
-                        append("Location: $appDeepLink\r\n")
+                        append("HTTP/1.1 200 OK\r\n")
                         append("Content-Type: text/html; charset=utf-8\r\n")
                         append("Content-Length: ${htmlBytes.size}\r\n")
                         append("Cache-Control: no-store\r\n")

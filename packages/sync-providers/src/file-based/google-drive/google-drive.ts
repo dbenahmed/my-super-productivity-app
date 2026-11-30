@@ -4,6 +4,7 @@ import type { WebFetchFactory } from '../../platform/web-fetch-factory';
 import {
   executeNativeRequestWithRetry,
   type NativeHttpExecutor,
+  type NativeHttpResponse,
 } from '../../http/native-http-retry';
 import type { SyncCredentialStorePort } from '../../credential-store-port';
 import type { FileSyncProvider, SyncProviderAuthHelper } from '../../provider-types';
@@ -656,7 +657,7 @@ export class GoogleDrive implements FileSyncProvider<
     }
 
     const nativeResponse = await executeNativeRequestWithRetry(
-      { url, method: 'POST', headers, data: body.toString() },
+      { url, method: 'POST', headers, data: body.toString(), responseType: 'text' },
       {
         executor: this._deps.nativeHttpExecutor,
         logger: this._deps.logger,
@@ -664,9 +665,7 @@ export class GoogleDrive implements FileSyncProvider<
         maxRetries: grantType === 'authorization_code' ? 0 : undefined,
       },
     );
-    const data = nativeResponse.data;
-    const text = typeof data === 'string' ? data : JSON.stringify(data ?? '');
-    return new Response(text, { status: nativeResponse.status });
+    return this._toFetchResponse(nativeResponse);
   }
 
   private async _request(
@@ -689,11 +688,40 @@ export class GoogleDrive implements FileSyncProvider<
     const requestHeaders = new Headers(options.headers);
     requestHeaders.set('Authorization', `Bearer ${accessToken}`);
 
-    const response = await this._deps.webFetch()(options.url, {
-      method: options.method,
-      headers: requestHeaders,
-      body: options.body,
-    });
+    // On native Android WebView (http://localhost origin), unpatched CapacitorWebFetch
+    // can fail CORS/preflight or Doze network transitions against Google Drive APIs.
+    // Route through CapacitorHttp (nativeHttpExecutor) like Dropbox/SuperSync do.
+    const useNativeHttp =
+      this._deps.platformInfo.isNativePlatform && !this._deps.platformInfo.isIosNative;
+
+    let response: Response;
+    if (useNativeHttp) {
+      const headersObj: Record<string, string> = {};
+      requestHeaders.forEach((value, key) => {
+        headersObj[key] = value;
+      });
+      const nativeRes = await executeNativeRequestWithRetry(
+        {
+          url: options.url,
+          method: options.method,
+          headers: headersObj,
+          data: options.body,
+          responseType: 'text',
+        },
+        {
+          executor: this._deps.nativeHttpExecutor,
+          logger: this._deps.logger,
+          label: '[GoogleDrive]',
+        },
+      );
+      response = this._toFetchResponse(nativeRes);
+    } else {
+      response = await this._deps.webFetch()(options.url, {
+        method: options.method,
+        headers: requestHeaders,
+        body: options.body,
+      });
+    }
 
     if (response.status === 401 && !isRetry) {
       try {
@@ -724,6 +752,38 @@ export class GoogleDrive implements FileSyncProvider<
     }
 
     return response;
+  }
+
+  private _toFetchResponse(nativeRes: NativeHttpResponse): Response {
+    if (nativeRes.status < 200 || nativeRes.status > 599) {
+      throw new Error(`GoogleDrive native HTTP unexpected status: ${nativeRes.status}`);
+    }
+
+    const isNullBodyStatus =
+      nativeRes.status === 204 || nativeRes.status === 205 || nativeRes.status === 304;
+    let body: string | null = null;
+    if (!isNullBodyStatus) {
+      const raw = nativeRes.data;
+      if (raw === null || raw === undefined) {
+        body = '';
+      } else if (typeof raw === 'string') {
+        body = raw;
+      } else {
+        body = JSON.stringify(raw);
+      }
+    }
+
+    const headers = new Headers();
+    if (nativeRes.headers) {
+      for (const [key, value] of Object.entries(nativeRes.headers)) {
+        headers.set(key.toLowerCase(), value);
+      }
+    }
+
+    return new Response(body, {
+      status: nativeRes.status,
+      headers,
+    });
   }
 
   private _mapAndThrow(error: unknown, targetPath?: string): never {
