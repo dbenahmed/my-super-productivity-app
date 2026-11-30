@@ -64,6 +64,13 @@ export const initPluginOAuth = (mainWin: BrowserWindow): void => {
         }
 
         const server = createServer((req, res) => {
+          const reqUrl = new URL(req.url ?? '/', `http://${LOOPBACK_HOST}`);
+          if (reqUrl.pathname === '/favicon.ico') {
+            res.writeHead(204);
+            res.end();
+            return;
+          }
+
           if (handled) {
             // eslint-disable-next-line @typescript-eslint/naming-convention
             res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -72,10 +79,15 @@ export const initPluginOAuth = (mainWin: BrowserWindow): void => {
           }
           handled = true;
 
-          const url = new URL(req.url!, `http://${LOOPBACK_HOST}`);
-          const code = url.searchParams.get('code');
-          const error = url.searchParams.get('error');
-          const state = url.searchParams.get('state');
+          const code = reqUrl.searchParams.get('code');
+          const error = reqUrl.searchParams.get('error');
+          const state = reqUrl.searchParams.get('state');
+
+          log('Plugin OAuth: Loopback callback received', {
+            hasCode: Boolean(code),
+            hasError: Boolean(error),
+            hasState: Boolean(state),
+          });
 
           // eslint-disable-next-line @typescript-eslint/naming-convention
           res.writeHead(200, { 'Content-Type': 'text/html' });

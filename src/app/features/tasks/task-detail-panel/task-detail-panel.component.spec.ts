@@ -55,6 +55,7 @@ describe('TaskDetailPanelComponent', () => {
       {
         taskDetailPanelTargetPanel$: of(null),
         selectedTaskId: jasmine.createSpy().and.returnValue(null),
+        currentTaskId: jasmine.createSpy().and.returnValue(null),
       },
     );
     const mockLayoutService = jasmine.createSpyObj('LayoutService', [], {
@@ -68,6 +69,7 @@ describe('TaskDetailPanelComponent', () => {
       tasks: jasmine
         .createSpy()
         .and.returnValue({ isMarkdownFormattingInNotesEnabled: false }),
+      appFeatures: jasmine.createSpy().and.returnValue({ isTimeTrackingEnabled: true }),
       clipboardImages: jasmine.createSpy().and.returnValue(null),
       misc: jasmine.createSpy().and.returnValue({}),
     });
@@ -481,6 +483,7 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
           useValue: {
             taskDetailPanelTargetPanel$: EMPTY,
             selectedTaskId: () => undefined,
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -496,6 +499,7 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
             cfg: () => ({}),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },
@@ -505,7 +509,10 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
         },
         { provide: DateTimeFormatService, useValue: { currentLocale: () => 'en-US' } },
         { provide: MatDialog, useValue: {} },
-        { provide: Store, useValue: { select: () => EMPTY, dispatch: () => undefined } },
+        {
+          provide: Store,
+          useValue: { select: () => EMPTY, dispatch: () => undefined, pipe: () => EMPTY },
+        },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: MentionConfigService, useValue: { mentionConfig$: EMPTY } },
       ],
@@ -736,6 +743,7 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
           useValue: {
             taskDetailPanelTargetPanel$: of(TaskDetailTargetPanel.Notes),
             selectedTaskId: () => 'B',
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -751,6 +759,7 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
             cfg: () => ({}),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },
@@ -760,7 +769,10 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
         },
         { provide: DateTimeFormatService, useValue: { currentLocale: () => 'en-US' } },
         { provide: MatDialog, useValue: {} },
-        { provide: Store, useValue: { select: () => EMPTY, dispatch: () => undefined } },
+        {
+          provide: Store,
+          useValue: { select: () => EMPTY, dispatch: () => undefined, pipe: () => EMPTY },
+        },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: MentionConfigService, useValue: { mentionConfig$: EMPTY } },
       ],
@@ -837,6 +849,7 @@ describe('TaskDetailPanelComponent add sub-task', () => {
           useValue: {
             taskDetailPanelTargetPanel$: EMPTY,
             selectedTaskId: () => undefined,
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -855,6 +868,7 @@ describe('TaskDetailPanelComponent add sub-task', () => {
             cfg: () => ({ keyboard: { taskAddSubTask: 'a' } }),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },
@@ -864,7 +878,10 @@ describe('TaskDetailPanelComponent add sub-task', () => {
         },
         { provide: DateTimeFormatService, useValue: { currentLocale: () => 'en-US' } },
         { provide: MatDialog, useValue: {} },
-        { provide: Store, useValue: { select: () => EMPTY, dispatch: () => undefined } },
+        {
+          provide: Store,
+          useValue: { select: () => EMPTY, dispatch: () => undefined, pipe: () => EMPTY },
+        },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: MentionConfigService, useValue: { mentionConfig$: EMPTY } },
       ],

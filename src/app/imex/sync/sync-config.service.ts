@@ -220,6 +220,10 @@ export class SyncConfigService {
           ...DEFAULT_GLOBAL_CONFIG.sync.oneDrive,
           ...syncCfg?.oneDrive,
         },
+        googleDrive: {
+          ...DEFAULT_GLOBAL_CONFIG.sync.googleDrive,
+          ...syncCfg?.googleDrive,
+        },
       };
 
       // If no provider is active, return base config with empty encryption key
@@ -274,6 +278,7 @@ export class SyncConfigService {
         superSync: DEFAULT_GLOBAL_CONFIG.sync.superSync,
         nextcloud: DEFAULT_GLOBAL_CONFIG.sync.nextcloud,
         oneDrive: DEFAULT_GLOBAL_CONFIG.sync.oneDrive,
+        googleDrive: DEFAULT_GLOBAL_CONFIG.sync.googleDrive,
       };
 
       // Add current provider config if applicable
@@ -342,7 +347,13 @@ export class SyncConfigService {
     const providerId = newSettings.syncProvider as SyncProviderId | null;
     type SyncPublicConfig = Omit<
       SyncConfig,
-      'encryptKey' | 'webDav' | 'localFileSync' | 'superSync' | 'nextcloud' | 'oneDrive'
+      | 'encryptKey'
+      | 'webDav'
+      | 'localFileSync'
+      | 'superSync'
+      | 'nextcloud'
+      | 'oneDrive'
+      | 'googleDrive'
     >;
 
     // Split settings into public (global config) and private (credentials/secrets)

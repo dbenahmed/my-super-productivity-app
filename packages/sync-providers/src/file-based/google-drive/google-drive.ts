@@ -108,11 +108,6 @@ export class GoogleDrive implements FileSyncProvider<
   private readonly _folderIdCache = new Map<string, string>();
   private readonly _folderEnsureInFlight = new Map<string, Promise<string>>();
   private _tokenRefreshInFlightPromise: Promise<string> | null = null;
-  private _pkcePromise: Promise<{
-    codeVerifier: string;
-    authUrl: string;
-    redirectUri: string;
-  }> | null = null;
   private readonly _deps: GoogleDriveDeps;
 
   constructor(deps: GoogleDriveDeps) {
@@ -127,7 +122,6 @@ export class GoogleDrive implements FileSyncProvider<
 
   async setPrivateCfg(privateCfg: GoogleDrivePrivateCfg): Promise<void> {
     this._folderIdCache.clear();
-    this._pkcePromise = null;
     await this.privateCfg.setComplete(privateCfg);
   }
 
@@ -137,7 +131,6 @@ export class GoogleDrive implements FileSyncProvider<
       return;
     }
     this._tokenRefreshInFlightPromise = null;
-    this._pkcePromise = null;
     await this.privateCfg.setComplete({
       ...cfg,
       accessToken: '',
@@ -153,55 +146,39 @@ export class GoogleDrive implements FileSyncProvider<
       throw new AuthFailSPError('Google Drive OAuth Client ID is required');
     }
 
-    if (!this._pkcePromise) {
-      const inFlight = (async () => {
-        const codeVerifier = generateCodeVerifier();
-        const codeChallenge = await generateCodeChallenge(codeVerifier);
-        const redirectUri = await this._deps.getRedirectUri();
-        const state = Array.from(crypto.getRandomValues(new Uint8Array(24)))
-          .map((b) => b.toString(16).padStart(2, '0'))
-          .join('');
-        this._deps.addOAuthState('googledrive', state);
+    // Generate fresh PKCE, state, and loopback redirect URI on each call so retries
+    // or interleaved backup OAuth runs never reuse an abandoned/closed loopback port.
+    const codeVerifier = generateCodeVerifier();
+    const codeChallenge = await generateCodeChallenge(codeVerifier);
+    const redirectUri = await this._deps.getRedirectUri();
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(24)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    this._deps.addOAuthState('googledrive', state);
 
-        const params = new URLSearchParams({
-          client_id: clientId,
-          redirect_uri: redirectUri,
-          response_type: 'code',
-          scope: GOOGLE_PROTOCOL.scope,
-          code_challenge: codeChallenge,
-          code_challenge_method: 'S256',
-          access_type: 'offline',
-          prompt: 'consent',
-          state,
-        });
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: GOOGLE_PROTOCOL.scope,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      access_type: 'offline',
+      prompt: 'consent',
+      state,
+    });
 
-        return {
-          codeVerifier,
-          authUrl: `${GOOGLE_PROTOCOL.authUrl}?${params.toString()}`,
-          redirectUri,
-        };
-      })();
-
-      inFlight.catch(() => {
-        if (this._pkcePromise === inFlight) {
-          this._pkcePromise = null;
-        }
-      });
-      this._pkcePromise = inFlight;
-    }
-
-    const cached = await this._pkcePromise;
+    const authUrl = `${GOOGLE_PROTOCOL.authUrl}?${params.toString()}`;
     return {
-      authUrl: cached.authUrl,
-      codeVerifier: cached.codeVerifier,
+      authUrl,
+      codeVerifier,
       verifyCodeChallenge: async <T>(authCode: string) => {
         const tokens = await this._exchangeAuthCode(
           authCode,
-          cached.codeVerifier,
-          cached.redirectUri,
+          codeVerifier,
+          redirectUri,
           cfg,
         );
-        this._pkcePromise = null;
         return tokens as T;
       },
     };
