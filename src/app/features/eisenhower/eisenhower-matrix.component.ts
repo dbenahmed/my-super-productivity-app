@@ -38,6 +38,7 @@ import { IMPORTANT_TAG, URGENT_TAG } from '../tag/tag.const';
 import { dragDelayForTouch } from '../../util/input-intent';
 import { isDBDateStr } from '../../util/get-db-date-str';
 import {
+  applyCustomTaskOrder,
   classifyTaskQuadrant,
   EISENHOWER_QUADRANTS,
   EisenhowerDateFilter,
@@ -55,12 +56,23 @@ import {
   sumEntryEstimateMs,
 } from './eisenhower-matrix.service';
 
+interface TaskDropListData {
+  quadrantId: QuadrantId;
+  groupKey: string;
+  taskIds: readonly string[];
+}
+
+interface QuadrantGroupViewModel extends EisenhowerTaskGroup {
+  dropListData: TaskDropListData;
+}
+
 interface QuadrantViewModel {
   meta: QuadrantMeta;
   groupBy: EisenhowerGroupBy;
   tasks: TaskWithSubTasks[];
-  pinnedGroup: EisenhowerTaskGroup | null;
-  regularGroups: EisenhowerTaskGroup[];
+  emptyDropListData: TaskDropListData;
+  pinnedGroup: QuadrantGroupViewModel | null;
+  regularGroups: QuadrantGroupViewModel[];
   reorderableGroupKeys: string[];
   totalEstimateMs: number;
 }
@@ -165,6 +177,8 @@ export class EisenhowerMatrixComponent {
       'Default',
   );
 
+  readonly canReorderTasks = computed(() => this.matrixService.sortBy() === 'default');
+
   readonly quadrants = computed<QuadrantViewModel[]>(() => {
     const allParents = this._allTasks();
     const archivedIds = this._archivedProjectIds();
@@ -264,6 +278,8 @@ export class EisenhowerMatrixComponent {
     }
 
     const customOrderMap = this.matrixService.customGroupOrder();
+    const customTaskOrderMap = this.matrixService.customTaskOrder();
+    const useCustomTaskOrder = sortBy === 'default';
 
     return EISENHOWER_QUADRANTS.map((meta) => {
       const sortedPinned = sortMatrixEntries(pinnedByQ[meta.id], sortBy);
@@ -279,21 +295,51 @@ export class EisenhowerMatrixComponent {
               customGroupOrder: customOrderMap[`${meta.id}:${groupBy}`],
             })
           : [];
-      const pinnedGroup: EisenhowerTaskGroup | null =
-        sortedPinned.length > 0
+
+      const regularGroups: QuadrantGroupViewModel[] = baseGroups.map((group) => {
+        const entries = useCustomTaskOrder
+          ? applyCustomTaskOrder(
+              group.entries ?? [],
+              customTaskOrderMap[`${meta.id}:${group.key}`],
+            )
+          : (group.entries ?? []);
+        const tasks = entries.map((e) => e.task);
+        return {
+          ...group,
+          entries,
+          tasks,
+          dropListData: {
+            quadrantId: meta.id,
+            groupKey: group.key,
+            taskIds: tasks.map((t) => t.id),
+          },
+        };
+      });
+
+      const orderedPinned = useCustomTaskOrder
+        ? applyCustomTaskOrder(sortedPinned, customTaskOrderMap[`${meta.id}:pinned`])
+        : sortedPinned;
+      const pinnedTasks = orderedPinned.map((e) => e.task);
+      const pinnedGroup: QuadrantGroupViewModel | null =
+        orderedPinned.length > 0
           ? {
               key: 'pinned',
               label: 'Pinned',
               color: null,
-              tasks: sortedPinned.map((e) => e.task),
-              entries: sortedPinned,
-              totalEstimateMs: sortedPinned.reduce(
+              tasks: pinnedTasks,
+              entries: orderedPinned,
+              totalEstimateMs: orderedPinned.reduce(
                 (sum, e) => sum + sumEntryEstimateMs(e),
                 0,
               ),
+              dropListData: {
+                quadrantId: meta.id,
+                groupKey: 'pinned',
+                taskIds: pinnedTasks.map((t) => t.id),
+              },
             }
           : null;
-      const allEntries = [...sortedPinned, ...sortedUnpinned];
+      const allEntries = [...orderedPinned, ...sortedUnpinned];
       const totalEstimateMs = allEntries.reduce(
         (sum, e) => sum + sumEntryEstimateMs(e),
         0,
@@ -302,9 +348,14 @@ export class EisenhowerMatrixComponent {
         meta,
         groupBy,
         tasks: allEntries.map((e) => e.task),
+        emptyDropListData: {
+          quadrantId: meta.id,
+          groupKey: groupBy === 'none' ? 'all' : '__empty',
+          taskIds: [],
+        },
         pinnedGroup,
-        regularGroups: baseGroups,
-        reorderableGroupKeys: groupBy === 'none' ? [] : baseGroups.map((g) => g.key),
+        regularGroups,
+        reorderableGroupKeys: groupBy === 'none' ? [] : regularGroups.map((g) => g.key),
         totalEstimateMs,
       };
     });
@@ -313,16 +364,36 @@ export class EisenhowerMatrixComponent {
   readonly allTaskDropListIds = computed<string[]>(() => {
     const ids: string[] = [];
     for (const q of this.quadrants()) {
-      ids.push(`matrix-tasks-${q.meta.id}`);
-      for (let i = 0; i < q.regularGroups.length; i++) {
-        ids.push(`matrix-group-tasks-${q.meta.id}-${i}`);
+      if (q.tasks.length === 0) {
+        ids.push(`matrix-tasks-${q.meta.id}`);
+      } else {
+        if (q.pinnedGroup) {
+          ids.push(`matrix-pinned-tasks-${q.meta.id}`);
+        }
+        for (let i = 0; i < q.regularGroups.length; i++) {
+          ids.push(`matrix-group-tasks-${q.meta.id}-${i}`);
+        }
       }
     }
     return ids;
   });
 
-  readonly isTaskDrag = (drag: CdkDrag): boolean =>
-    !(drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup;
+  readonly isTaskDrag = (
+    drag: CdkDrag,
+    drop: CdkDropList<TaskDropListData | null>,
+  ): boolean => {
+    if ((drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup) {
+      return false;
+    }
+    if (!drop.data) {
+      return false;
+    }
+    if (drag.dropContainer === drop) {
+      return true;
+    }
+    const sourceData = drag.dropContainer?.data as TaskDropListData | null | undefined;
+    return sourceData?.quadrantId !== drop.data.quadrantId;
+  };
 
   readonly isGroupDrag = (drag: CdkDrag): boolean =>
     Boolean((drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup);
@@ -342,14 +413,34 @@ export class EisenhowerMatrixComponent {
     }
   }
 
-  onDrop(
-    targetQuadrant: QuadrantId,
-    ev: CdkDragDrop<QuadrantId, QuadrantId, TaskCopy>,
-  ): void {
+  onDrop(ev: CdkDragDrop<TaskDropListData, TaskDropListData, TaskCopy>): void {
     const task = ev.item.data;
-    if (!task) return;
-    if (classifyTaskQuadrant(task) === targetQuadrant) return;
-    this.matrixService.moveTaskToQuadrant(task, targetQuadrant);
+    const target = ev.container.data;
+    if (!task || !target) return;
+
+    if (ev.previousContainer === ev.container) {
+      if (!this.canReorderTasks() || ev.previousIndex === ev.currentIndex) return;
+      this.matrixService.reorderTaskOrder(
+        target.quadrantId,
+        target.groupKey,
+        target.taskIds,
+        ev.previousIndex,
+        ev.currentIndex,
+      );
+      return;
+    }
+
+    if (classifyTaskQuadrant(task) === target.quadrantId) return;
+    this.matrixService.moveTaskToQuadrant(task, target.quadrantId);
+    if (this.canReorderTasks() && target.groupKey !== '__empty') {
+      this.matrixService.insertTaskInOrder(
+        target.quadrantId,
+        target.groupKey,
+        target.taskIds,
+        task.id,
+        ev.currentIndex,
+      );
+    }
   }
 
   selectTask(task: Readonly<TaskCopy>, ev: MouseEvent): void {

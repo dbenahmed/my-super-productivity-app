@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  applyCustomTaskOrder,
   classifyTaskQuadrant,
   EisenhowerMatrixService,
   groupMatrixTasks,
@@ -162,5 +163,33 @@ describe('EisenhowerMatrixService', () => {
       priority: 2,
       timeEstimate: 30 * 60 * 1000,
     });
+  });
+
+  it('should reorder tasks in memory only when sortBy is default', () => {
+    const entries = ['t1', 't2', 't3'].map((id) => ({
+      task: makeTask({ id }),
+      visibleSubTasks: [],
+      isContextParent: false,
+    }));
+
+    service.reorderTaskOrder('Q1', 'all', ['t1', 't2', 't3'], 0, 2);
+    expect(
+      applyCustomTaskOrder(entries, service.customTaskOrder()['Q1:all']).map(
+        (e) => e.task.id,
+      ),
+    ).toEqual(['t2', 't3', 't1']);
+
+    service.insertTaskInOrder('Q1', 'all', ['t2', 't3', 't1'], 't4', 1);
+    expect(service.customTaskOrder()['Q1:all']).toEqual(['t2', 't4', 't3', 't1']);
+
+    service.setSortBy('priority');
+    service.reorderTaskOrder('Q1', 'all', ['t2', 't4', 't3', 't1'], 0, 3);
+    expect(service.customTaskOrder()['Q1:all']).toEqual(['t2', 't4', 't3', 't1']);
+  });
+
+  it('should reorder groups even when sortBy is active', () => {
+    service.setSortBy('priority');
+    service.reorderGroupOrder('Q1', 'project', ['p:a', 'p:b', 'p:c'], 2, 0);
+    expect(service.getGroupOrder('Q1', 'project')).toEqual(['p:c', 'p:a', 'p:b']);
   });
 });

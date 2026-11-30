@@ -302,6 +302,32 @@
   gap: 2px;
 }
 
+.tt-group-tasks.cdk-drop-list-dragging .tt-matrix-entry:not(.cdk-drag-placeholder) {
+  transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.tt-matrix-entry {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--tt-radius);
+
+  &.cdk-drag-preview {
+    background: var(--tt-bg-surface);
+    border: 1px solid var(--tt-accent);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+    opacity: 0.96;
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.35;
+    border: 1px dashed var(--tt-accent);
+  }
+
+  &.cdk-drag-animating {
+    transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
 .tt-group-block {
   display: flex;
   flex-direction: column;
@@ -477,6 +503,22 @@
   &.is-subtask {
     min-height: var(--tt-row-min-height);
     padding: 3px 10px 3px 6px;
+
+    &.cdk-drag-preview {
+      background: var(--tt-bg-surface);
+      border: 1px solid var(--tt-accent);
+      box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+      opacity: 0.96;
+    }
+
+    &.cdk-drag-placeholder {
+      opacity: 0.35;
+      border: 1px dashed var(--tt-accent);
+    }
+
+    &.cdk-drag-animating {
+      transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+    }
   }
 
   &[data-priority='3'] .tt-matrix-card__done {

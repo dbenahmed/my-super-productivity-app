@@ -297,6 +297,26 @@ export const sortMatrixEntries = (
   });
 };
 
+export const applyCustomTaskOrder = (
+  entries: readonly EisenhowerMatrixEntry[],
+  customTaskOrder?: readonly string[],
+): EisenhowerMatrixEntry[] => {
+  if (!customTaskOrder?.length || entries.length <= 1) {
+    return [...entries];
+  }
+  const rankById = new Map<string, number>();
+  customTaskOrder.forEach((id, idx) => rankById.set(id, idx));
+
+  return [...entries].sort((a, b) => {
+    const rankA = rankById.get(a.task.id);
+    const rankB = rankById.get(b.task.id);
+    if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+    return 0;
+  });
+};
+
 export const sumEntryEstimateMs = (entry: EisenhowerMatrixEntry): number => {
   if (entry.visibleSubTasks.length > 0) {
     const subSum = entry.visibleSubTasks.reduce((s, st) => s + (st.timeEstimate || 0), 0);
@@ -538,6 +558,8 @@ export class EisenhowerMatrixService {
   private readonly _localCustomGroupOrder = signal<Record<string, string[]>>(
     this._initial.customGroupOrder ?? {},
   );
+  // Session-only task order per quadrant/group; intentionally not persisted.
+  readonly customTaskOrder = signal<Record<string, string[]>>({});
 
   readonly pinnedTaskIds = computed<Set<string>>(() => {
     const synced = this._globalConfigService?.tasks()?.eisenhowerPinnedTaskIds;
@@ -706,6 +728,62 @@ export class EisenhowerMatrixService {
       { eisenhowerCustomGroupOrder: nextOrderMap },
       true,
     );
+  }
+
+  reorderTaskOrder(
+    quadrantId: QuadrantId,
+    groupKey: string,
+    visibleTaskIds: readonly string[],
+    fromIndex: number,
+    toIndex: number,
+  ): void {
+    if (
+      this.sortBy() !== 'default' ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= visibleTaskIds.length ||
+      toIndex >= visibleTaskIds.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+
+    const reorderedVisible = [...visibleTaskIds];
+    const [moved] = reorderedVisible.splice(fromIndex, 1);
+    reorderedVisible.splice(toIndex, 0, moved);
+
+    const mapKey = `${quadrantId}:${groupKey}`;
+    const existing = this.customTaskOrder()[mapKey] ?? [];
+    const visibleSet = new Set(reorderedVisible);
+    const hiddenRemainder = existing.filter((id) => !visibleSet.has(id));
+
+    this.customTaskOrder.update((curr) => ({
+      ...curr,
+      [mapKey]: [...reorderedVisible, ...hiddenRemainder],
+    }));
+  }
+
+  insertTaskInOrder(
+    quadrantId: QuadrantId,
+    groupKey: string,
+    visibleTaskIds: readonly string[],
+    taskId: string,
+    toIndex: number,
+  ): void {
+    if (this.sortBy() !== 'default') return;
+    const withoutTask = visibleTaskIds.filter((id) => id !== taskId);
+    const clampedIndex = Math.max(0, Math.min(toIndex, withoutTask.length));
+    withoutTask.splice(clampedIndex, 0, taskId);
+
+    const mapKey = `${quadrantId}:${groupKey}`;
+    const existing = this.customTaskOrder()[mapKey] ?? [];
+    const visibleSet = new Set(withoutTask);
+    const hiddenRemainder = existing.filter((id) => !visibleSet.has(id));
+
+    this.customTaskOrder.update((curr) => ({
+      ...curr,
+      [mapKey]: [...withoutTask, ...hiddenRemainder],
+    }));
   }
 
   togglePin(taskId: string): void {
