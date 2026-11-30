@@ -255,23 +255,16 @@
                 </div>
 
                 @if (!isPinnedCollapsed) {
-                  <div
-                    class="tt-group-tasks"
-                    [id]="'matrix-pinned-tasks-' + q.meta.id"
-                    cdkDropList
-                    [cdkDropListData]="pinnedGroup.dropListData"
-                    [cdkDropListSortingDisabled]="!canReorderTasks()"
-                    [cdkDropListConnectedTo]="allTaskDropListIds()"
-                    [cdkDropListEnterPredicate]="isTaskDrag"
-                    (cdkDropListDropped)="onDrop($event)"
-                  >
-                    <ng-container
-                      *ngTemplateOutlet="
-                        groupEntries;
-                        context: { entries: pinnedGroup.entries ?? [], q: q }
-                      "
-                    />
-                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      groupTasksList;
+                      context: {
+                        group: pinnedGroup,
+                        q: q,
+                        listId: 'matrix-pinned-tasks-' + q.meta.id,
+                      }
+                    "
+                  />
                 }
               </div>
             }
@@ -349,23 +342,16 @@
                   }
 
                   @if (!isCollapsed) {
-                    <div
-                      class="tt-group-tasks"
-                      [id]="'matrix-group-tasks-' + q.meta.id + '-' + groupIdx"
-                      cdkDropList
-                      [cdkDropListData]="group.dropListData"
-                      [cdkDropListSortingDisabled]="!canReorderTasks()"
-                      [cdkDropListConnectedTo]="allTaskDropListIds()"
-                      [cdkDropListEnterPredicate]="isTaskDrag"
-                      (cdkDropListDropped)="onDrop($event)"
-                    >
-                      <ng-container
-                        *ngTemplateOutlet="
-                          groupEntries;
-                          context: { entries: group.entries ?? [], q: q }
-                        "
-                      />
-                    </div>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        groupTasksList;
+                        context: {
+                          group: group,
+                          q: q,
+                          listId: 'matrix-group-tasks-' + q.meta.id + '-' + groupIdx,
+                        }
+                      "
+                    />
                   }
                 </div>
               }
@@ -378,97 +364,109 @@
 </div>
 
 <ng-template
-  #groupEntries
-  let-entries="entries"
+  #groupTasksList
+  let-group="group"
   let-q="q"
+  let-listId="listId"
 >
-  @for (entry of entries; track entry.task.id) {
-    @let task = entry.task;
-    @let hasVisibleSubs = entry.visibleSubTasks.length > 0;
-    @let isParentCollapsed =
-      hasVisibleSubs && matrixService.isParentCollapsed(q.meta.id, task.id);
+  <div
+    class="tt-group-tasks"
+    [id]="listId"
+    cdkDropList
+    [cdkDropListData]="group.dropListData"
+    [cdkDropListSortingDisabled]="!canReorderTasks()"
+    [cdkDropListConnectedTo]="allTaskDropListIds()"
+    [cdkDropListEnterPredicate]="isTaskDrag"
+    (cdkDropListDropped)="onDrop($event)"
+  >
+    @for (entry of group.entries ?? []; track entry.task.id) {
+      @let task = entry.task;
+      @let hasVisibleSubs = entry.visibleSubTasks.length > 0;
+      @let isParentCollapsed =
+        hasVisibleSubs && matrixService.isParentCollapsed(q.meta.id, task.id);
 
-    <div
-      class="tt-matrix-entry"
-      cdkDrag
-      [cdkDragData]="task"
-      [cdkDragDisabled]="entry.isContextParent"
-      [cdkDragStartDelay]="dragDelayForTouch()"
-    >
       <div
-        class="tt-matrix-card"
-        [class.is-done]="task.isDone"
-        [class.is-selected]="selectedTaskId() === task.id"
-        [class.is-current]="currentTaskId() === task.id"
-        [class.is-pinned]="!entry.isContextParent && matrixService.isPinned(task.id)"
-        [class.is-context-parent]="entry.isContextParent"
-        [class.has-subtasks]="hasVisibleSubs"
-        [attr.data-priority]="priorityLevel(task)"
-        (click)="selectTask(task, $event)"
-        [attr.data-testid]="'matrix-task-' + task.id"
+        class="tt-matrix-entry"
+        cdkDrag
+        [cdkDragData]="task"
+        [cdkDragDisabled]="entry.isContextParent"
+        [cdkDragStartDelay]="dragDelayForTouch()"
       >
-        <ng-container
-          *ngTemplateOutlet="
-            cardInner;
-            context: {
-              task: task,
-              groupBy: q.groupBy,
-              hasVisibleSubs: hasVisibleSubs,
-              isParentCollapsed: isParentCollapsed,
-              isContextParent: entry.isContextParent,
-              parentTitle: entry.parentTitle ?? null,
-              isSubtask: false,
-              quadrantId: q.meta.id,
-            }
-          "
-        />
-      </div>
-
-      @if (hasVisibleSubs && !isParentCollapsed) {
         <div
-          class="tt-matrix-subtasks"
-          cdkDropList
-          [cdkDropListData]="null"
-          [cdkDropListSortingDisabled]="true"
-          [cdkDropListConnectedTo]="allTaskDropListIds()"
-          [cdkDropListEnterPredicate]="isTaskDrag"
-          (cdkDropListDropped)="onDrop($event)"
+          class="tt-matrix-card"
+          [class.is-done]="task.isDone"
+          [class.is-selected]="selectedTaskId() === task.id"
+          [class.is-current]="currentTaskId() === task.id"
+          [class.is-pinned]="!entry.isContextParent && matrixService.isPinned(task.id)"
+          [class.is-context-parent]="entry.isContextParent"
+          [class.has-subtasks]="hasVisibleSubs"
+          [attr.data-priority]="priorityLevel(task)"
+          (click)="selectTask(task, $event)"
+          [attr.data-testid]="'matrix-task-' + task.id"
         >
-          @for (sub of entry.visibleSubTasks; track sub.id) {
-            <div
-              class="tt-matrix-card is-subtask"
-              [class.is-done]="sub.isDone"
-              [class.is-selected]="selectedTaskId() === sub.id"
-              [class.is-current]="currentTaskId() === sub.id"
-              [class.is-pinned]="matrixService.isPinned(sub.id)"
-              [attr.data-priority]="priorityLevel(sub)"
-              cdkDrag
-              [cdkDragData]="sub"
-              [cdkDragStartDelay]="dragDelayForTouch()"
-              (click)="selectTask(sub, $event)"
-              [attr.data-testid]="'matrix-task-' + sub.id"
-            >
-              <ng-container
-                *ngTemplateOutlet="
-                  cardInner;
-                  context: {
-                    task: sub,
-                    groupBy: q.groupBy,
-                    hasVisibleSubs: false,
-                    isParentCollapsed: false,
-                    isContextParent: false,
-                    parentTitle: null,
-                    isSubtask: true,
-                    quadrantId: q.meta.id,
-                  }
-                "
-              />
-            </div>
-          }
+          <ng-container
+            *ngTemplateOutlet="
+              cardInner;
+              context: {
+                task: task,
+                groupBy: q.groupBy,
+                hasVisibleSubs: hasVisibleSubs,
+                isParentCollapsed: isParentCollapsed,
+                isContextParent: entry.isContextParent,
+                parentTitle: entry.parentTitle ?? null,
+                isSubtask: false,
+                quadrantId: q.meta.id,
+              }
+            "
+          />
         </div>
-      }
-    </div>
-  }
+
+        @if (hasVisibleSubs && !isParentCollapsed) {
+          <div
+            class="tt-matrix-subtasks"
+            cdkDropList
+            [cdkDropListData]="null"
+            [cdkDropListSortingDisabled]="true"
+            [cdkDropListConnectedTo]="allTaskDropListIds()"
+            [cdkDropListEnterPredicate]="isTaskDrag"
+            (cdkDropListDropped)="onDrop($event)"
+          >
+            @for (sub of entry.visibleSubTasks; track sub.id) {
+              <div
+                class="tt-matrix-card is-subtask"
+                [class.is-done]="sub.isDone"
+                [class.is-selected]="selectedTaskId() === sub.id"
+                [class.is-current]="currentTaskId() === sub.id"
+                [class.is-pinned]="matrixService.isPinned(sub.id)"
+                [attr.data-priority]="priorityLevel(sub)"
+                cdkDrag
+                [cdkDragData]="sub"
+                [cdkDragStartDelay]="dragDelayForTouch()"
+                (click)="selectTask(sub, $event)"
+                [attr.data-testid]="'matrix-task-' + sub.id"
+              >
+                <ng-container
+                  *ngTemplateOutlet="
+                    cardInner;
+                    context: {
+                      task: sub,
+                      groupBy: q.groupBy,
+                      hasVisibleSubs: false,
+                      isParentCollapsed: false,
+                      isContextParent: false,
+                      parentTitle: null,
+                      isSubtask: true,
+                      quadrantId: q.meta.id,
+                    }
+                  "
+                />
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
 </ng-template>
 
 <ng-template
