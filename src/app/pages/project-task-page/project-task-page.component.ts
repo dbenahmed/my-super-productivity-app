@@ -13,6 +13,7 @@ import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { WorkViewComponent } from '../../features/work-view/work-view.component';
 import { ProjectService } from '../../features/project/project.service';
+import { INBOX_PROJECT } from '../../features/project/project.const';
 import { PlainspaceClaimPoolService } from '../../features/plainspace/plainspace-claim-pool.service';
 import {
   PLAINSPACE_PROJECT_ROWS,
@@ -107,10 +108,39 @@ export class ProjectTaskPageComponent {
     initialValue: [],
   });
 
+  readonly currentProject = toSignal(this._projectService.currentProject$, {
+    initialValue: null,
+  });
+
+  readonly isInbox = computed(() => this.currentProject()?.id === INBOX_PROJECT.id);
+
+  readonly showScheduledInInbox = linkedSignal({
+    source: this.isInbox,
+    computation: () => false,
+  });
+
+  readonly scheduledInboxCount = computed(() => {
+    if (!this.isInbox()) {
+      return 0;
+    }
+    return this._undoneTasks().filter((t) => Boolean(t.dueDay || t.dueWithTime)).length;
+  });
+
+  toggleShowScheduledInInbox(): void {
+    this.showScheduledInInbox.update((v) => !v);
+  }
+
   readonly taskLists = computed(() => {
     const backlog = this._backlogTasks();
     const done = this._doneTasks();
-    const undone = this._undoneTasks();
+    const rawUndone = this._undoneTasks();
+    const undone =
+      this.isInbox() && !this.showScheduledInInbox()
+        ? (() => {
+            const filtered = rawUndone.filter((t) => !t.dueDay && !t.dueWithTime);
+            return fastArrayCompare(filtered, rawUndone) ? rawUndone : filtered;
+          })()
+        : rawUndone;
     const localSubtaskParents: TaskWithSubTasks[] = [];
     const team = this.teamOverview();
     if (!team) return { backlog, done, undone, localSubtaskParents, previews: [] };
@@ -156,10 +186,6 @@ export class ProjectTaskPageComponent {
       }
     }
     return { ...localLists, localSubtaskParents, previews };
-  });
-
-  readonly currentProject = toSignal(this._projectService.currentProject$, {
-    initialValue: null,
   });
 
   restoreProject(): void {

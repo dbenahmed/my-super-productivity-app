@@ -669,6 +669,14 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     });
   }
 
+  readonly isElectronDebugQuickCapture = IS_ELECTRON;
+
+  openQuickCaptureDebug(): void {
+    if (IS_ELECTRON) {
+      window.ea.toggleQuickCapture();
+    }
+  }
+
   /**
    * since page load and animation time are not always equal
    * retrying until the rendered task row is available avoids missing focus targets

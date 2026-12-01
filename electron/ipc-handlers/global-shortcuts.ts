@@ -14,6 +14,9 @@ export const initGlobalShortcutsIpc = (): void => {
   ipcMain.on(IPC.REGISTER_GLOBAL_SHORTCUTS_EVENT, (_ev, cfg) => {
     registerShowAppShortCuts(cfg);
   });
+  ipcMain.on(IPC.QUICK_CAPTURE_TOGGLE, () => {
+    toggleQuickCaptureWindow();
+  });
 };
 
 const registerShowAppShortCuts = (cfg: KeyboardConfig): void => {

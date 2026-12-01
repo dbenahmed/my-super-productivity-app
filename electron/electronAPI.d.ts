@@ -249,6 +249,8 @@ export interface ElectronAPI {
   // ----
   reloadMainWin(): void;
 
+  toggleQuickCapture(): void;
+
   openDevTools(): void;
 
   showEmojiPanel(): void;
