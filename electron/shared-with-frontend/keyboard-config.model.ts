@@ -15,6 +15,7 @@ export type KeyboardConfig = Readonly<{
   globalToggleTaskStart?: string | null;
   showHelp?: string | null;
   showSearchBar?: string | null;
+  openCommandPalette?: string | null;
   addNewNote?: string | null;
   focusSideNav?: string | null;
   toggleSideNavMode?: string | null;

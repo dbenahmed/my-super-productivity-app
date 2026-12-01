@@ -58,6 +58,7 @@ export const KEYBOARD_SETTINGS_FORM_CFG: ConfigFormSection<KeyboardConfig> = {
     ),
     kbField('toggleIssuePanel', T.GCF.KEYBOARD.TOGGLE_ISSUE_PANEL),
     kbField('showSearchBar', T.GCF.KEYBOARD.SHOW_SEARCH_BAR),
+    kbField('openCommandPalette', T.GCF.KEYBOARD.OPEN_COMMAND_PALETTE),
     kbField('showHelp', T.GCF.KEYBOARD.SHOW_HELP),
     kbField('toggleBacklog', T.GCF.KEYBOARD.TOGGLE_BACKLOG),
     kbField('goToWorkView', T.GCF.KEYBOARD.GO_TO_WORK_VIEW),

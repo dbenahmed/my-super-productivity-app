@@ -1,0 +1,9 @@
+.command-palette-dialog {
+  margin-top: 8vh;
+  align-self: flex-start;
+
+  .mat-mdc-dialog-surface {
+    padding: 0;
+    overflow: hidden;
+  }
+}
