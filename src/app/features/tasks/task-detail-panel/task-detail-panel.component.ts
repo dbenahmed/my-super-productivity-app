@@ -426,6 +426,13 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     return firstLine ?? '';
   });
 
+  readonly orderedSubTasks = computed(() => {
+    const subs = this.task().subTasks ?? [];
+    const undone = subs.filter((s) => !s.isDone);
+    const done = subs.filter((s) => s.isDone);
+    return [...undone, ...done];
+  });
+
   // Task-based computed signals
   isMarkdownChecklist = computed(() => {
     const notes = this.task().notes;

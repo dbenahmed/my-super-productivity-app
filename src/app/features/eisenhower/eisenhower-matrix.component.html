@@ -80,11 +80,23 @@
         class="tt-toolbar-btn"
         [class.is-active]="hideAiWaiting()"
         [attr.aria-pressed]="hideAiWaiting()"
-        (click)="hideAiWaiting.set(!hideAiWaiting())"
+        (click)="toggleHideAi()"
         data-testid="matrix-toggle-ai-btn"
       >
         <mat-icon>smart_toy</mat-icon>
         <span>{{ hideAiWaiting() ? 'AI Hidden' : 'Hide AI' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tt-toolbar-btn"
+        [class.is-active]="onlyAiWaiting()"
+        [attr.aria-pressed]="onlyAiWaiting()"
+        (click)="toggleOnlyAi()"
+        data-testid="matrix-only-ai-btn"
+      >
+        <mat-icon>smart_toy</mat-icon>
+        <span>Only AI</span>
       </button>
 
       <button

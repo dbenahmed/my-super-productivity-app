@@ -229,7 +229,7 @@
                 [isSubTaskList]="true"
                 [listModelId]="task().id || ''"
                 [parentId]="task().id || ''"
-                [tasks]="task().subTasks || []"
+                [tasks]="orderedSubTasks()"
                 listId="SUB"
               ></task-list>
             }

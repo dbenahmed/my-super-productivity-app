@@ -140,6 +140,7 @@ export class EisenhowerMatrixComponent {
   readonly matrixService = inject(EisenhowerMatrixService);
   readonly aiHandoffService = inject(AiHandoffService);
   readonly hideAiWaiting = signal(false);
+  readonly onlyAiWaiting = signal(false);
 
   readonly groupByOptions = GROUP_BY_OPTIONS;
   readonly sortOptions = SORT_OPTIONS;
@@ -190,6 +191,7 @@ export class EisenhowerMatrixComponent {
     const archivedIds = this._archivedProjectIds();
     const showDone = this.matrixService.showDone();
     const hideAi = this.hideAiWaiting();
+    const onlyAi = this.onlyAiWaiting();
     const dateFilter = this.matrixService.dateFilter();
     const sortBy = this.matrixService.sortBy();
     const groupByMap = this.matrixService.groupByByQuadrant();
@@ -220,9 +222,11 @@ export class EisenhowerMatrixComponent {
         todayStr,
         diffMs,
       );
+      const isParentAi = this.aiHandoffService.isWaitingOnAi(parent);
       const parentVisible =
         (showDone || !parent.isDone) &&
-        (!hideAi || !this.aiHandoffService.isWaitingOnAi(parent)) &&
+        (!hideAi || !isParentAi) &&
+        (!onlyAi || isParentAi) &&
         parentDateMatches;
       const parentQuadrant = parentVisible ? classifyTaskQuadrant(parent) : null;
 
@@ -235,7 +239,9 @@ export class EisenhowerMatrixComponent {
       for (const sub of parent.subTasks ?? []) {
         if (sub.projectId && archivedIds.has(sub.projectId)) continue;
         if (!showDone && sub.isDone) continue;
-        if (hideAi && this.aiHandoffService.isWaitingOnAi(sub)) continue;
+        const isSubAi = this.aiHandoffService.isWaitingOnAi(sub);
+        if (hideAi && isSubAi) continue;
+        if (onlyAi && !isSubAi) continue;
         const hasOwnDate = !!(sub.dueWithTime || (sub.dueDay && isDBDateStr(sub.dueDay)));
         const subDateMatches = hasOwnDate
           ? matchesMatrixDateFilter(sub, dateFilter, todayStr, diffMs)
@@ -393,6 +399,18 @@ export class EisenhowerMatrixComponent {
 
   readonly isGroupDrag = (drag: CdkDrag): boolean =>
     Boolean((drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup);
+
+  toggleHideAi(): void {
+    const next = !this.hideAiWaiting();
+    this.hideAiWaiting.set(next);
+    if (next) this.onlyAiWaiting.set(false);
+  }
+
+  toggleOnlyAi(): void {
+    const next = !this.onlyAiWaiting();
+    this.onlyAiWaiting.set(next);
+    if (next) this.hideAiWaiting.set(false);
+  }
 
   groupByLabel(groupBy: EisenhowerGroupBy): string {
     switch (groupBy) {
