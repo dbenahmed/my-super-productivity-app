@@ -2840,6 +2840,12 @@ describe('shortSyntax priority (p1-p3)', () => {
     { token: 'p1', priority: 3 },
     { token: 'p2', priority: 2 },
     { token: 'p3', priority: 1 },
+    { token: '!high', priority: 3 },
+    { token: '!HIGH', priority: 3 },
+    { token: '!urgent', priority: 3 },
+    { token: '!medium', priority: 2 },
+    { token: '!med', priority: 2 },
+    { token: '!low', priority: 1 },
   ].forEach(({ token, priority }) => {
     it(`should map ${token} to priority ${priority} and strip it`, async () => {
       const title = `Fix login bug ${token}`;
