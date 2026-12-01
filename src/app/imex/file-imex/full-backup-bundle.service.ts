@@ -7,6 +7,7 @@ import { DarkModeCfg, GlobalThemeService } from '../../core/theme/global-theme.s
 import { LS } from '../../core/persistence/storage-keys.const';
 import { AiHandoffService } from '../../features/tasks/ai-handoff.service';
 import { EisenhowerMatrixService } from '../../features/eisenhower/eisenhower-matrix.service';
+import { DayLogService } from '../../features/schedule/day-log/day-log.service';
 import { MIME_TYPE_EXTENSIONS } from '../../../../electron/shared-with-frontend/mime-type-mapping.const';
 import { getBackupTimestamp } from '../../../../electron/shared-with-frontend/get-backup-timestamp';
 import { IS_ELECTRON } from '../../app.constants';
@@ -99,6 +100,7 @@ export class FullBackupBundleService {
   private readonly _globalThemeService = inject(GlobalThemeService);
   private readonly _aiHandoffService = inject(AiHandoffService);
   private readonly _eisenhowerMatrixService = inject(EisenhowerMatrixService);
+  private readonly _dayLogService = inject(DayLogService);
 
   async buildFullBackupZip(): Promise<{
     fileName: string;
@@ -270,6 +272,7 @@ export class FullBackupBundleService {
 
     this._aiHandoffService.reloadFromStorage();
     this._eisenhowerMatrixService.reloadFromStorage();
+    this._dayLogService.reloadFromStorage();
 
     const restoredDarkMode = bundle.localPrefs[LS.DARK_MODE] as DarkModeCfg | undefined;
     if (

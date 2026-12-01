@@ -13,6 +13,33 @@
       <mat-icon>add</mat-icon>
     </button>
 
+    <div
+      class="time-view-selector"
+      role="group"
+      aria-label="Calendar mode"
+    >
+      <button
+        type="button"
+        class="time-view-btn"
+        [class.active]="isDayLogMode()"
+        [attr.aria-pressed]="isDayLogMode()"
+        (click)="setCalendarMode('dayLog')"
+        matTooltip="Day Log (manual & task preview blocks)"
+      >
+        <span>Day Log</span>
+      </button>
+      <button
+        type="button"
+        class="time-view-btn"
+        [class.active]="!isDayLogMode()"
+        [attr.aria-pressed]="!isDayLogMode()"
+        (click)="setCalendarMode('taskPlan')"
+        matTooltip="Task Plan (scheduled task times)"
+      >
+        <span>Task Plan</span>
+      </button>
+    </div>
+
     <div class="time-view-selector">
       <button
         type="button"
@@ -36,17 +63,19 @@
       >
         <span>Week</span>
       </button>
-      <button
-        type="button"
-        class="time-view-btn"
-        [class.active]="isMonthView()"
-        [attr.aria-pressed]="isMonthView()"
-        (click)="selectTimeView('month')"
-        [matTooltip]="T.F.SCHEDULE.VIEW_MONTH | translate"
-        [attr.aria-label]="T.F.SCHEDULE.VIEW_MONTH | translate"
-      >
-        <span>Month</span>
-      </button>
+      @if (!isDayLogMode()) {
+        <button
+          type="button"
+          class="time-view-btn"
+          [class.active]="isMonthView()"
+          [attr.aria-pressed]="isMonthView()"
+          (click)="selectTimeView('month')"
+          [matTooltip]="T.F.SCHEDULE.VIEW_MONTH | translate"
+          [attr.aria-label]="T.F.SCHEDULE.VIEW_MONTH | translate"
+        >
+          <span>Month</span>
+        </button>
+      }
     </div>
 
     <div class="date-nav-group">
@@ -54,7 +83,7 @@
         type="button"
         class="date-nav-btn"
         (click)="navigatePrevious()"
-        [disabled]="isViewingToday()"
+        [disabled]="!isDayLogMode() && isViewingToday()"
         [attr.aria-label]="
           (isMonthView()
             ? T.F.SCHEDULE.PREVIOUS_MONTH
@@ -173,7 +202,12 @@
     [attr.data-horizontal-scroll]="shouldEnableHorizontalScroll() || null"
     (scroll)="onScrollWrapperScroll($event)"
   >
-    @if (isMonthView()) {
+    @if (isDayLogMode()) {
+      <day-log-calendar
+        [daysToShow]="dayLogDaysToShow()"
+        [todayDateStr]="_todayDateStr()"
+      ></day-log-calendar>
+    } @else if (isMonthView()) {
       <schedule-month
         [events]="monthEvents()"
         [daysToShow]="daysToShow()"

@@ -1,0 +1,303 @@
+<div class="dl-calendar">
+  <div class="dl-header">
+    <div class="dl-header__gutter"></div>
+    <div class="dl-header__days">
+      @for (col of dayColumns(); track col.day) {
+        <div
+          class="dl-day-head"
+          [class.is-today]="col.isToday"
+        >
+          <span class="dl-day-head__weekday">{{ col.weekdayLabel }}</span>
+          <span class="dl-day-head__num">{{ col.dayNumber }}</span>
+          @if (col.totalLabel) {
+            <span class="dl-day-head__total tabular-nums">{{ col.totalLabel }}</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div
+    #scrollContainer
+    class="dl-scroll"
+  >
+    <div
+      #gridBody
+      class="dl-grid-body"
+      [style.height.px]="24 * hourHeightPx"
+    >
+      <div class="dl-time-gutter">
+        @for (hour of hours; track hour) {
+          <div
+            class="dl-time-label tabular-nums"
+            [style.height.px]="hourHeightPx"
+          >
+            @if (hour > 0) {
+              <span>{{ formatHourLabel(hour) }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="dl-columns">
+        @for (col of dayColumns(); track col.day) {
+          <div
+            class="dl-day-col"
+            [class.is-today]="col.isToday"
+            [attr.data-day]="col.day"
+            (pointerdown)="onColumnPointerDown(col.day, $event)"
+          >
+            @for (hour of hours; track hour) {
+              <div
+                class="dl-hour-slot"
+                [style.height.px]="hourHeightPx"
+              ></div>
+            }
+
+            @if (col.isToday) {
+              <div
+                class="dl-now-line"
+                [style.top.px]="nowTopPx()"
+              ></div>
+            }
+
+            @if (ghostPreview(); as ghost) {
+              @if (ghost.day === col.day) {
+                <div
+                  class="dl-ghost"
+                  [class.is-task-link]="ghost.isTaskLink"
+                  [style.top.px]="ghostTopPx(ghost)"
+                  [style.height.px]="ghostHeightPx(ghost)"
+                >
+                  <span class="dl-ghost__title">{{ ghost.title }}</span>
+                  <span class="dl-ghost__time tabular-nums">{{
+                    formatGhostRange(ghost)
+                  }}</span>
+                </div>
+              }
+            }
+
+            @for (item of col.blocks; track item.block.id) {
+              <div
+                class="dl-block"
+                [class.is-linked]="!!item.block.taskId"
+                [class.is-done]="item.isDone"
+                [style.top.px]="item.topPx"
+                [style.height.px]="item.heightPx"
+                [style.left.%]="item.leftPct"
+                [style.width.%]="item.widthPct"
+                [style.--dl-accent]="item.accentColor"
+                (pointerdown)="onBlockPointerDown(item, $event)"
+                (click)="onBlockClick(item, $event)"
+                (contextmenu)="onBlockContextMenu(item, $event)"
+                (dblclick)="openEditor(item.block, $event)"
+              >
+                <div class="dl-block__top">
+                  <span class="dl-block__title">
+                    @if (item.block.taskId) {
+                      <mat-icon
+                        class="dl-block__link-icon"
+                        [matTooltip]="
+                          item.linkedTask
+                            ? 'Linked task (preview only)'
+                            : 'Original task deleted'
+                        "
+                        >link</mat-icon
+                      >
+                    }
+                    <span>{{ item.displayTitle }}</span>
+                  </span>
+
+                  <div class="dl-block__actions">
+                    <button
+                      type="button"
+                      class="dl-block__icon-btn"
+                      matTooltip="Edit block"
+                      aria-label="Edit block"
+                      (click)="openEditor(item.block, $event)"
+                    >
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="dl-block__icon-btn"
+                      matTooltip="Delete block"
+                      aria-label="Delete block"
+                      (click)="deleteBlock(item.block.id, $event)"
+                    >
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
+                </div>
+
+                @if (item.heightPx >= 32) {
+                  <div class="dl-block__meta">
+                    <span class="tabular-nums">{{ item.timeRangeLabel }}</span>
+                    @if (item.projectTitle) {
+                      <span>· {{ item.projectTitle }}</span>
+                    }
+                  </div>
+                }
+
+                @if (item.block.note && item.heightPx >= 52) {
+                  <div class="dl-block__note">{{ item.block.note }}</div>
+                }
+
+                <div
+                  class="dl-block__resize"
+                  (pointerdown)="onResizePointerDown(item, $event)"
+                ></div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (editingBlock(); as activeEdit) {
+  <div
+    class="dl-editor-backdrop"
+    (click)="cancelEditor()"
+  >
+    <form
+      class="dl-editor-card"
+      (click)="$event.stopPropagation()"
+      (ngSubmit)="saveEditor()"
+    >
+      <div class="dl-editor-card__head">
+        <span>{{ activeEdit.taskId ? 'Edit Linked Block' : 'Edit Day Log Block' }}</span>
+        <button
+          type="button"
+          class="dl-block__icon-btn"
+          (click)="cancelEditor()"
+          aria-label="Close editor"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <label class="dl-editor-field">
+        <span>Title</span>
+        <input
+          type="text"
+          name="dlTitle"
+          [ngModel]="editTitle()"
+          (ngModelChange)="editTitle.set($event)"
+          placeholder="What did you work on?"
+          autofocus
+        />
+      </label>
+
+      <label class="dl-editor-field">
+        <span>Note (optional)</span>
+        <textarea
+          name="dlNote"
+          rows="2"
+          [ngModel]="editNote()"
+          (ngModelChange)="editNote.set($event)"
+          placeholder="Extra context..."
+        ></textarea>
+      </label>
+
+      <div class="dl-editor-field">
+        <span>Color</span>
+        <div class="dl-color-row">
+          @for (swatch of colorSwatches; track swatch.label) {
+            <button
+              type="button"
+              class="dl-color-swatch"
+              [class.is-active]="editColor() === swatch.value"
+              [style.background]="swatch.value || 'var(--tt-accent)'"
+              [title]="swatch.label"
+              (click)="editColor.set(swatch.value)"
+            ></button>
+          }
+        </div>
+      </div>
+
+      <div class="dl-editor-actions">
+        <button
+          type="button"
+          class="dl-btn dl-btn--danger"
+          (click)="deleteBlock(activeEdit.id)"
+        >
+          Delete
+        </button>
+        <div class="dl-editor-actions__right">
+          <button
+            type="button"
+            class="dl-btn"
+            (click)="cancelEditor()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="dl-btn dl-btn--primary"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+}
+
+<div
+  class="dl-context-anchor"
+  #blockMenuTrigger="matMenuTrigger"
+  [matMenuTriggerFor]="blockContextMenu"
+  [style.left.px]="contextMenuPos().x"
+  [style.top.px]="contextMenuPos().y"
+></div>
+
+<mat-menu #blockContextMenu="matMenu">
+  @if (contextMenuBlock(); as ctx) {
+    <button
+      type="button"
+      mat-menu-item
+      (click)="openEditor(ctx.block)"
+    >
+      <mat-icon>edit</mat-icon>
+      <span>Edit block</span>
+    </button>
+    <button
+      type="button"
+      mat-menu-item
+      (click)="duplicateBlock(ctx.block)"
+    >
+      <mat-icon>content_copy</mat-icon>
+      <span>Duplicate block</span>
+    </button>
+    @if (ctx.linkedTask) {
+      <button
+        type="button"
+        mat-menu-item
+        (click)="openLinkedTaskDetails(ctx)"
+      >
+        <mat-icon>open_in_new</mat-icon>
+        <span>Open task details</span>
+      </button>
+    }
+    @if (ctx.block.taskId) {
+      <button
+        type="button"
+        mat-menu-item
+        (click)="unlinkBlock(ctx)"
+      >
+        <mat-icon>link_off</mat-icon>
+        <span>Unlink from task</span>
+      </button>
+    }
+    <button
+      type="button"
+      mat-menu-item
+      (click)="deleteBlock(ctx.block.id)"
+    >
+      <mat-icon>delete_outline</mat-icon>
+      <span>Delete block</span>
+    </button>
+  }
+</mat-menu>

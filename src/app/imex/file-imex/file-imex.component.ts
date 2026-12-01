@@ -450,8 +450,58 @@ export class FileImexComponent implements OnInit {
     if (!ts) {
       return 'Never';
     }
-    const date = typeof ts === 'number' ? new Date(ts) : new Date(ts);
-    return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString();
+    const date = new Date(ts);
+    const timeMs = date.getTime();
+    if (Number.isNaN(timeMs)) {
+      return 'Unknown';
+    }
+
+    const now = new Date();
+    const diffMs = now.getTime() - timeMs;
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffHr = Math.floor(diffMin / 60);
+
+    if (diffMs < 60000 && diffMs >= -60000) {
+      return 'Just now';
+    }
+    if (diffMin > 0 && diffMin < 60) {
+      return `${diffMin}m ago`;
+    }
+
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const dayDiff = Math.round(
+      (startOfToday.getTime() - startOfDate.getTime()) / 86400000,
+    );
+    const timeLabel = date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    if (dayDiff === 0) {
+      return diffHr > 0 ? `${diffHr}h ago (${timeLabel})` : `Today, ${timeLabel}`;
+    }
+    if (dayDiff === 1) {
+      return `Yesterday, ${timeLabel}`;
+    }
+    if (dayDiff > 1 && dayDiff < 7) {
+      return `${dayDiff} days ago`;
+    }
+    if (dayDiff >= 7 && dayDiff < 30) {
+      const weeks = Math.floor(dayDiff / 7);
+      return weeks === 1 ? '1 week ago' : `${weeks} weeks ago`;
+    }
+    if (dayDiff >= 30 && dayDiff < 365) {
+      const months = Math.floor(dayDiff / 30);
+      return months === 1 ? '1 month ago' : `${months} months ago`;
+    }
+    return date.toLocaleDateString();
+  }
+
+  formatAbsoluteTimestamp(ts: number | string | undefined): string {
+    if (!ts) return '';
+    const date = new Date(ts);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
   }
 
   async pickZipBackupFolder(): Promise<void> {

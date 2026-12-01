@@ -317,7 +317,10 @@
               <div class="backup-list-row">
                 <div class="backup-list-meta">
                   <span class="backup-list-name">{{ item.fileName }}</span>
-                  <span class="backup-muted">
+                  <span
+                    class="backup-muted"
+                    [title]="formatAbsoluteTimestamp(item.mtimeMs)"
+                  >
                     {{ formatBytes(item.sizeBytes) }} ·
                     {{ formatTimestamp(item.mtimeMs) }}
                   </span>
@@ -524,7 +527,10 @@
             <div class="backup-list-row">
               <div class="backup-list-meta">
                 <span class="backup-list-name">{{ item.name }}</span>
-                <span class="backup-muted">
+                <span
+                  class="backup-muted"
+                  [title]="formatAbsoluteTimestamp(item.createdTime || item.modifiedTime)"
+                >
                   {{ formatBytes(item.sizeBytes) }} ·
                   {{ formatTimestamp(item.createdTime || item.modifiedTime) }}
                 </span>

@@ -54,6 +54,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ScheduleWeekComponent } from '../schedule-week/schedule-week.component';
 import { ScheduleMonthComponent } from '../schedule-month/schedule-month.component';
 import { ArrangeTasksPanelComponent } from '../arrange-tasks-panel/arrange-tasks-panel.component';
+import { DayLogCalendarComponent } from '../day-log/day-log-calendar.component';
+import { DayLogService, ScheduleCalendarMode } from '../day-log/day-log.service';
 import { ScheduleService } from '../schedule.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
@@ -82,6 +84,7 @@ import { DateService } from '../../../core/date/date.service';
     ScheduleWeekComponent,
     ScheduleMonthComponent,
     ArrangeTasksPanelComponent,
+    DayLogCalendarComponent,
     SwipePagerComponent,
     SwipePagerPageDirective,
     MatIconButton,
@@ -107,6 +110,9 @@ export class ScheduleComponent {
   taskService = inject(TaskService);
   layoutService = inject(LayoutService);
   scheduleService = inject(ScheduleService);
+  dayLogService = inject(DayLogService);
+  readonly calendarMode = this.dayLogService.calendarMode;
+  readonly isDayLogMode = computed(() => this.calendarMode() === 'dayLog');
   private _store = inject(Store);
   private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
   private _globalConfigService = inject(GlobalConfigService);
@@ -522,7 +528,9 @@ export class ScheduleComponent {
       // Today is the logical day the today view shows, as in goToNextPeriod.
       const todayMidnight = this._dateService.getLogicalTodayDate();
       todayMidnight.setHours(0, 0, 0, 0);
-      if (previousPeriod.getTime() <= todayMidnight.getTime()) {
+      if (!this.isDayLogMode() && previousPeriod.getTime() <= todayMidnight.getTime()) {
+        this._selectedDate.set(null);
+      } else if (previousPeriod.getTime() === todayMidnight.getTime()) {
         this._selectedDate.set(null);
       } else {
         this._selectedDate.set(previousPeriod);
@@ -626,6 +634,18 @@ export class ScheduleComponent {
   selectTimeView(view: 'week' | 'month' | 'day'): void {
     this.layoutService.selectedTimeView.set(view);
     localStorage.setItem(LS.SELECTED_TIME_VIEW, view);
+  }
+
+  readonly dayLogDaysToShow = computed<string[]>(() => {
+    const days = this.daysToShow();
+    return this.isMonthView() ? days.slice(0, 7) : days;
+  });
+
+  setCalendarMode(mode: ScheduleCalendarMode): void {
+    this.dayLogService.setCalendarMode(mode);
+    if (mode === 'dayLog' && this.isMonthView()) {
+      this.selectTimeView('week');
+    }
   }
 
   private getTimeView(): 'week' | 'month' | 'day' {
