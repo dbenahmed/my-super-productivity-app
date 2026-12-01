@@ -549,6 +549,7 @@ export class EisenhowerMatrixService {
   readonly collapsedGroupKeys = signal<Set<string>>(
     new Set(this._initial.collapsedGroups),
   );
+  readonly expandedGroupKeys = signal<Set<string>>(new Set());
   readonly collapsedParentKeys = signal<Set<string>>(
     new Set(this._initial.collapsedParents ?? []),
   );
@@ -615,7 +616,21 @@ export class EisenhowerMatrixService {
 
   toggleGroupCollapsed(quadrantId: QuadrantId, groupKey: string): void {
     const fullKey = `${quadrantId}:${groupKey}`;
-    this.collapsedGroupKeys.update((curr) => {
+    if (groupKey === 'pinned') {
+      this.collapsedGroupKeys.update((curr) => {
+        const next = new Set(curr);
+        if (next.has(fullKey)) {
+          next.delete(fullKey);
+        } else {
+          next.add(fullKey);
+        }
+        return next;
+      });
+      this._savePrefs();
+      return;
+    }
+
+    this.expandedGroupKeys.update((curr) => {
       const next = new Set(curr);
       if (next.has(fullKey)) {
         next.delete(fullKey);
@@ -624,11 +639,14 @@ export class EisenhowerMatrixService {
       }
       return next;
     });
-    this._savePrefs();
   }
 
   isGroupCollapsed(quadrantId: QuadrantId, groupKey: string): boolean {
-    return this.collapsedGroupKeys().has(`${quadrantId}:${groupKey}`);
+    const fullKey = `${quadrantId}:${groupKey}`;
+    if (groupKey === 'pinned') {
+      return this.collapsedGroupKeys().has(fullKey);
+    }
+    return !this.expandedGroupKeys().has(fullKey);
   }
 
   toggleParentCollapsed(quadrantId: QuadrantId, taskId: string): void {
