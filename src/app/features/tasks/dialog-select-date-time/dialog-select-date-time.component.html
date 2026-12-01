@@ -8,7 +8,7 @@
       [matDatepicker]="datepicker"
       [ngModel]="dateTime()"
       [ngModelOptions]="{ updateOn: 'blur' }"
-      (ngModelChange)="onDateTimeChange($event)"
+      (ngModelChange)="onDateChange($event)"
       #datepickerInput="ngModel"
       #datepickerInputEl
     />
@@ -22,12 +22,12 @@
     <mat-label>{{ T.F.TASK.D_SELECT_DATE_AND_TIME.TIME | translate }}</mat-label>
     <input
       matInput
-      required
+      placeholder="Optional"
       [matTimepicker]="timepicker"
       [matTimepickerOpenOnClick]="false"
-      [ngModel]="dateTime()"
+      [ngModel]="timeValue()"
       [ngModelOptions]="{ updateOn: 'blur' }"
-      (ngModelChange)="onDateTimeChange($event)"
+      (ngModelChange)="onTimeChange($event)"
       #timepickerInput="ngModel"
       #timepickerInputEl
     />

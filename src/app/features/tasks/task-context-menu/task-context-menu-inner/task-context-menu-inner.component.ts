@@ -684,7 +684,7 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   completeOnDate(): void {
     const dialogRef = this._matDialog.open(DialogSelectDateTimeComponent, {
       data: {
-        dateTime: this.task.doneOn ?? Date.now(),
+        dateTime: this.task.doneOn,
       },
     });
     dialogRef.afterClosed().subscribe((doneOn) => {

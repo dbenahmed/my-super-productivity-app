@@ -84,9 +84,56 @@ export class DialogSelectDateTimeComponent {
       : new Date(new Date().setHours(0, 0, 0, 0)),
   );
 
+  // Separate signal for the optional time input so clearing time keeps the date valid
+  readonly timeValue = signal<Date | null>(
+    this._dialogData.dateTime != null ? new Date(this._dialogData.dateTime) : null,
+  );
+
   readonly hasDateTime = computed(() => this.dateTime() !== null);
 
   T: typeof T = T;
+
+  onDateChange(d: Date | null): void {
+    this.datepickerInput?.control.markAsTouched();
+    if (!(d instanceof Date) || isNaN(d.getTime())) {
+      this.dateTime.set(null);
+      return;
+    }
+    const t = this.timeValue();
+    this.dateTime.set(
+      new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate(),
+        t ? t.getHours() : 0,
+        t ? t.getMinutes() : 0,
+        t ? t.getSeconds() : 0,
+        t ? t.getMilliseconds() : 0,
+      ),
+    );
+  }
+
+  onTimeChange(t: Date | null): void {
+    this.timepickerInput?.control.markAsTouched();
+    const isValidTime = t instanceof Date && !isNaN(t.getTime());
+    this.timeValue.set(isValidTime ? t : null);
+
+    const d = this.dateTime();
+    if (!d) {
+      return;
+    }
+    this.dateTime.set(
+      new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate(),
+        isValidTime ? t.getHours() : 0,
+        isValidTime ? t.getMinutes() : 0,
+        isValidTime ? t.getSeconds() : 0,
+        isValidTime ? t.getMilliseconds() : 0,
+      ),
+    );
+  }
 
   onDateTimeChange(dt: Date | null): void {
     // Both inputs are different representations of the same underlying value

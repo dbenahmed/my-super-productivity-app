@@ -4,7 +4,22 @@
 >
   @if (!isDialogMode()) {
     <div class="tt-inspector-topbar">
-      <span class="tt-inspector-topbar__label">Task Details</span>
+      <div class="tt-inspector-topbar__left">
+        @if (canGoBack()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="tt-inspector-back-btn"
+            (click)="goBackInInspector()"
+            matTooltip="Back to previous task"
+            aria-label="Back to previous task"
+            data-testid="inspector-back-btn"
+          >
+            <mat-icon>arrow_back</mat-icon>
+          </button>
+        }
+        <span class="tt-inspector-topbar__label">Task Details</span>
+      </div>
       <div class="tt-inspector-topbar__actions">
         <!-- Touch devices have no right-click/hover menu at any width (#10835) -->
         @if (layoutService.isXs() || IS_TOUCH_PRIMARY) {
@@ -233,9 +248,7 @@
   @if (task().parentId) {
     <task-detail-item
       (collapseParent)="collapseParent()"
-      (editActionTriggered)="
-        taskService.setSelectedIdToParentAndSwitchContextIfNecessary(task())
-      "
+      (editActionTriggered)="openParentInInspector()"
       (keyPress)="onItemKeyPress($event)"
       [inputIcon]="'arrow_forward'"
       class="input-item --estimate"

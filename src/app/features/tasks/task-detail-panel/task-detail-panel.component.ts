@@ -183,6 +183,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   readonly subtaskSearchQuery = signal('');
   readonly isParentPickerOpen = signal(false);
   readonly isSubtaskPickerOpen = signal(false);
+  readonly canGoBack = this._uiTaskSelection.canGoBack;
 
   readonly availableProjects = computed<Project[]>(() =>
     this._allProjects().filter((p) => !p.isArchived && !p.isHiddenFromMenu),
@@ -949,6 +950,16 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     this.taskService.setSelectedId(null);
   }
 
+  openParentInInspector(): void {
+    const parentId = this.task().parentId;
+    if (!parentId) return;
+    this._uiTaskSelection.navigateToTask(parentId);
+  }
+
+  goBackInInspector(): void {
+    this._uiTaskSelection.goBack();
+  }
+
   @HostListener('document:keydown.escape')
   onDocumentEscape(): void {
     if (this.isDialogMode()) return;
@@ -1084,7 +1095,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   editCompleted(): void {
     const dialogRef = this._matDialog.open(DialogSelectDateTimeComponent, {
       data: {
-        dateTime: this.task().doneOn ?? Date.now(),
+        dateTime: this.task().doneOn,
       },
     });
 

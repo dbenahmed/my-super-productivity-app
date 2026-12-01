@@ -25,6 +25,10 @@ export class UiTaskSelectionService {
   private readonly _breakpointObserver = inject(BreakpointObserver);
 
   readonly selectedTaskId = signal<string | null>(this._taskService.selectedTaskId());
+  private readonly _history = signal<string[]>([]);
+  private _isGoingBack = false;
+
+  readonly canGoBack = computed(() => this._history().length > 0);
 
   readonly isNarrowLayout = toSignal(
     this._breakpointObserver
@@ -42,7 +46,14 @@ export class UiTaskSelectionService {
   constructor() {
     effect(() => {
       const storeSelectedId = this._taskService.selectedTaskId();
-      if (this.selectedTaskId() !== storeSelectedId) {
+      const prevId = this.selectedTaskId();
+      if (prevId !== storeSelectedId) {
+        if (!storeSelectedId) {
+          this._history.set([]);
+        } else if (prevId && !this._isGoingBack) {
+          this._pushHistory(prevId);
+        }
+        this._isGoingBack = false;
         this.selectedTaskId.set(storeSelectedId);
       }
     });
@@ -52,9 +63,35 @@ export class UiTaskSelectionService {
     taskId: string | null,
     targetPanel: TaskDetailTargetPanel = TaskDetailTargetPanel.Default,
   ): void {
+    const prevId = this.selectedTaskId();
+    if (!taskId) {
+      this._history.set([]);
+    } else if (prevId && prevId !== taskId && !this._isGoingBack) {
+      this._pushHistory(prevId);
+    }
+    this._isGoingBack = false;
     this.selectedTaskId.set(taskId);
     if (this._taskService.selectedTaskId() !== taskId) {
       this._taskService.setSelectedId(taskId, targetPanel);
+    }
+  }
+
+  navigateToTask(
+    taskId: string,
+    targetPanel: TaskDetailTargetPanel = TaskDetailTargetPanel.Default,
+  ): void {
+    this.selectTask(taskId, targetPanel);
+  }
+
+  goBack(): void {
+    const stack = this._history();
+    if (stack.length === 0) return;
+    const prevId = stack[stack.length - 1];
+    this._history.set(stack.slice(0, -1));
+    this._isGoingBack = true;
+    this.selectedTaskId.set(prevId);
+    if (this._taskService.selectedTaskId() !== prevId) {
+      this._taskService.setSelectedId(prevId);
     }
   }
 
@@ -68,5 +105,12 @@ export class UiTaskSelectionService {
 
   clearSelection(): void {
     this.selectTask(null);
+  }
+
+  private _pushHistory(taskId: string): void {
+    this._history.update((curr) => {
+      if (curr[curr.length - 1] === taskId) return curr;
+      return [...curr.slice(-19), taskId];
+    });
   }
 }

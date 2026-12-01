@@ -44,6 +44,32 @@ progress-bar {
   border-bottom: 1px solid var(--tt-border);
 }
 
+.tt-inspector-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tt-inspector-back-btn {
+  flex-shrink: 0;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  margin-left: -4px;
+  color: var(--tt-text-secondary);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+  }
+
+  &:hover {
+    color: var(--tt-text-primary);
+  }
+}
+
 .tt-inspector-topbar__label {
   font-size: var(--tt-font-xs);
   font-weight: var(--font-weight-semibold);
