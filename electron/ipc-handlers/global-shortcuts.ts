@@ -6,12 +6,16 @@ import {
 } from '../shared-with-frontend/keyboard-config.model';
 import { getWin } from '../main-window';
 import { toggleTaskWidgetVisibility } from '../task-widget/task-widget';
+import { toggleQuickCaptureWindow } from '../quick-capture/quick-capture';
 import { showOrFocus, toggleWindowVisibility } from '../various-shared';
 import { errorHandlerWithFrontendInform } from '../error-handler-with-frontend-inform';
 
 export const initGlobalShortcutsIpc = (): void => {
   ipcMain.on(IPC.REGISTER_GLOBAL_SHORTCUTS_EVENT, (_ev, cfg) => {
     registerShowAppShortCuts(cfg);
+  });
+  ipcMain.on(IPC.QUICK_CAPTURE_TOGGLE, () => {
+    toggleQuickCaptureWindow();
   });
 };
 
@@ -21,11 +25,18 @@ const registerShowAppShortCuts = (cfg: KeyboardConfig): void => {
 
   if (cfg) {
     const mainWin = getWin();
-    Object.keys(cfg)
+    const resolvedCfg: KeyboardConfig = {
+      ...cfg,
+      globalQuickCapture:
+        cfg.globalQuickCapture === undefined
+          ? 'Ctrl+Shift+Space'
+          : cfg.globalQuickCapture,
+    };
+    Object.keys(resolvedCfg)
       .filter((key: string) => GLOBAL_KEY_CFG_KEYS.includes(key as keyof KeyboardConfig))
       .forEach((key: string) => {
         let actionFn: () => void;
-        const shortcut = cfg[key as keyof KeyboardConfig];
+        const shortcut = resolvedCfg[key as keyof KeyboardConfig];
 
         switch (key) {
           case 'globalShowHide':
@@ -53,6 +64,10 @@ const registerShowAppShortCuts = (cfg: KeyboardConfig): void => {
               // NOTE: delay slightly to make sure app is ready
               mainWin.webContents.send(IPC.SHOW_ADD_TASK_BAR);
             };
+            break;
+
+          case 'globalQuickCapture':
+            actionFn = toggleQuickCaptureWindow;
             break;
 
           case 'globalToggleTaskWidget':

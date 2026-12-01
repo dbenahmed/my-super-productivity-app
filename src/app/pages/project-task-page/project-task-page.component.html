@@ -21,6 +21,29 @@
     </button>
   </div>
 }
+@if (isInbox() && (scheduledInboxCount() > 0 || showScheduledInInbox())) {
+  <div class="inbox-filter-notice">
+    <span>
+      {{
+        (showScheduledInInbox()
+          ? T.F.PROJECT.INBOX_FILTER.SHOWING_ALL
+          : T.F.PROJECT.INBOX_FILTER.SHOWING_UNSCHEDULED
+        ) | translate: { count: scheduledInboxCount() }
+      }}
+    </span>
+    <button
+      mat-button
+      (click)="toggleShowScheduledInInbox()"
+    >
+      {{
+        (showScheduledInInbox()
+          ? T.F.PROJECT.INBOX_FILTER.HIDE_SCHEDULED
+          : T.F.PROJECT.INBOX_FILTER.SHOW_SCHEDULED
+        ) | translate
+      }}
+    </button>
+  </div>
+}
 <work-view
   [teamOverview]="teamOverview()"
   [teamRows]="taskLists().previews"

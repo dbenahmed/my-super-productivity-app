@@ -23,6 +23,8 @@ import { firstValueFrom, fromEvent, merge, Observable, of } from 'rxjs';
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { TaskShortcutService } from '../../features/tasks/task-shortcut.service';
 import { TODAY_TAG } from '../../features/tag/tag.const';
+import { INBOX_PROJECT } from '../../features/project/project.const';
+import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { TaskViewCustomizerService } from '../../features/task-view-customizer/task-view-customizer.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
@@ -120,6 +122,12 @@ export class ShortcutService {
             autoFocus: 'textarea',
           });
         }
+      });
+      window.ea.on(IPC.QUICK_CAPTURE_ADD_TASK, (rawPayload: unknown) => {
+        this._handleQuickCaptureAddTask(rawPayload);
+      });
+      window.ea.on(IPC.QUICK_CAPTURE_OPEN_INBOX, () => {
+        void this._router.navigate([`/project/${INBOX_PROJECT.id}/tasks`]);
       });
     }
   }
@@ -435,6 +443,48 @@ export class ShortcutService {
     } finally {
       this._isCommandPaletteOpening = false;
     }
+  }
+
+  private _handleQuickCaptureAddTask(rawPayload: unknown): void {
+    if (!rawPayload || typeof rawPayload !== 'object') {
+      return;
+    }
+    const payload = rawPayload as {
+      title?: unknown;
+      notes?: unknown;
+      target?: unknown;
+    };
+    const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+    if (!title) {
+      return;
+    }
+    const notes =
+      typeof payload.notes === 'string' && payload.notes.trim().length > 0
+        ? payload.notes.trim()
+        : undefined;
+    const isToday = payload.target === 'today';
+    const workContextType = isToday ? WorkContextType.TAG : WorkContextType.PROJECT;
+    const workContextId = isToday ? TODAY_TAG.id : INBOX_PROJECT.id;
+
+    const task = this._taskService.createNewTaskWithDefaults({
+      title,
+      additional: {
+        projectId: INBOX_PROJECT.id,
+        ...(notes ? { notes } : {}),
+      },
+      workContextType,
+      workContextId,
+    });
+
+    this._store.dispatch(
+      TaskSharedActions.addTask({
+        task,
+        workContextId,
+        workContextType,
+        isAddToBacklog: false,
+        isAddToBottom: false,
+      }),
+    );
   }
 
   private _focusSideNav(): void {

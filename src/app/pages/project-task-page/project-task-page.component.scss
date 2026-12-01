@@ -12,7 +12,8 @@ work-view {
   min-height: 0;
 }
 
-.archived-notice {
+.archived-notice,
+.inbox-filter-notice {
   display: flex;
   align-items: center;
   gap: var(--s);

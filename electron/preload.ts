@@ -254,6 +254,7 @@ const ea: ElectronAPI = {
     _send('UPDATE_TITLE_BAR_DARK_MODE', isDarkMode),
   registerGlobalShortcuts: (keyboardCfg) =>
     _send('REGISTER_GLOBAL_SHORTCUTS', keyboardCfg),
+  toggleQuickCapture: () => _send('QUICK_CAPTURE_TOGGLE'),
   showFullScreenBlocker: (args) => _send('FULL_SCREEN_BLOCKER', args),
 
   backupAppData: (appData) => _invoke('BACKUP', appData) as Promise<void>,

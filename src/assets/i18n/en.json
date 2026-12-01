@@ -1104,6 +1104,12 @@
         "UPDATED": "Updated project settings"
       },
       "ARCHIVED_NOTICE": "This project is archived.",
+      "INBOX_FILTER": {
+        "HIDE_SCHEDULED": "Hide scheduled",
+        "SHOWING_ALL": "Showing all Inbox tasks ({{count}} scheduled)",
+        "SHOWING_UNSCHEDULED": "Showing unscheduled tasks ({{count}} scheduled hidden)",
+        "SHOW_SCHEDULED": "Show scheduled"
+      },
       "ARCHIVED_PROJECTS": {
         "EMPTY": "No archived projects.",
         "NAV_LABEL": "Archived",
@@ -2900,6 +2906,7 @@
       "EXPAND_SUB_TASKS": "Expand subtasks",
       "GLOBAL_ADD_NOTE": "Add new note",
       "GLOBAL_ADD_TASK": "Add new task",
+      "GLOBAL_QUICK_CAPTURE": "Open floating Quick Capture (jot to Inbox)",
       "GLOBAL_SHOW_HIDE": "Show/hide Super Productivity",
       "GLOBAL_TOGGLE_TASK_START": "Start/stop time tracking for last active task",
       "GLOBAL_TOGGLE_TASK_WIDGET": "Show/hide task widget",
