@@ -48,14 +48,13 @@
 
 .input-item,
 .mat-expansion-panel {
-  border: 1px solid var(--divider-color);
-  // Tighter vertical rhythm to match the main task list (#9266), but the
-  // horizontal inset stays at --s: the panel header keeps it, so halving all
-  // four sides would leave these rows overhanging it by 4px per side.
-  margin: var(--s-half) var(--s);
-  border-radius: var(--card-border-radius);
-  background: var(--task-detail-bg);
-  font-size: 14px;
+  --mat-expansion-header-collapsed-state-height: 36px;
+  --mat-expansion-header-expanded-state-height: 36px;
+  border: 1px solid var(--tt-border);
+  margin: 4px 10px;
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg-surface);
+  font-size: var(--tt-font-meta);
 
   // Marks the row the user is on for the panel's arrow-key navigation.
   // Mouse intent, not `.isNoTouchOnly`: that class only excludes pure touch
@@ -69,10 +68,15 @@
 }
 
 .mat-expansion-panel::ng-deep .mat-expansion-panel-header {
-  font-size: 14px;
+  font-size: var(--tt-font-meta);
+  padding: 0 12px;
 
   &-title mat-icon:first-of-type {
-    margin-right: var(--s);
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--tt-text-muted);
+    margin-right: 8px;
   }
 }
 
@@ -127,9 +131,11 @@
 }
 
 .panel-content-wrapper {
-  margin: 0 var(--s) var(--s);
+  margin: 0 12px 10px;
   display: block;
-  color: var(--text-color-less-intense);
+  font-size: var(--tt-font-meta);
+  line-height: 1.5;
+  color: var(--tt-text-secondary);
 }
 
 .panel-content-wrapper::ng-deep inline-markdown {
@@ -176,13 +182,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 48px;
+  height: 36px;
   cursor: pointer;
-  color: var(--text-color);
+  color: var(--tt-text-primary);
 
   &.full-size {
     height: auto;
-    min-height: 48px;
+    min-height: 36px;
     align-items: flex-start;
     cursor: default;
   }
@@ -201,18 +207,22 @@
 .input-item__title {
   display: flex;
   align-items: center;
-  margin: 0 var(--s3);
+  margin: 0 12px;
   @include truncateText();
   min-width: 90px;
   flex: 1;
 
   ::ng-deep mat-icon:first-of-type {
-    margin-right: var(--s);
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--tt-text-muted);
+    margin-right: 8px;
   }
 
   .full-size & {
     min-width: 40px;
-    min-height: 48px;
+    min-height: 36px;
     flex-grow: 0;
     margin-right: 0;
   }
@@ -222,8 +232,9 @@
   text-align: right;
   display: flex;
   align-items: center;
-  margin-right: var(--s3);
-  color: var(--task-detail-value-color);
+  margin-right: 12px;
+  font-size: var(--tt-font-xs);
+  color: var(--tt-text-secondary);
 
   &,
   ::ng-deep span {
@@ -240,8 +251,8 @@
   .full-size & {
     min-width: 40px;
     flex: 1;
-    padding: var(--s-half) 0;
-    min-height: 48px;
+    padding: 4px 0;
+    min-height: 36px;
 
     > * {
       display: block;

@@ -370,15 +370,12 @@ export class EisenhowerMatrixComponent {
   readonly allTaskDropListIds = computed<string[]>(() => {
     const ids: string[] = [];
     for (const q of this.quadrants()) {
-      if (q.tasks.length === 0) {
-        ids.push(`matrix-tasks-${q.meta.id}`);
-      } else {
-        if (q.pinnedGroup) {
-          ids.push(`matrix-pinned-tasks-${q.meta.id}`);
-        }
-        for (let i = 0; i < q.regularGroups.length; i++) {
-          ids.push(`matrix-group-tasks-${q.meta.id}-${i}`);
-        }
+      ids.push(`matrix-tasks-${q.meta.id}`);
+      if (q.pinnedGroup) {
+        ids.push(`matrix-pinned-tasks-${q.meta.id}`);
+      }
+      for (let i = 0; i < q.regularGroups.length; i++) {
+        ids.push(`matrix-group-tasks-${q.meta.id}-${i}`);
       }
     }
     return ids;
@@ -391,14 +388,7 @@ export class EisenhowerMatrixComponent {
     if ((drag.data as { isMatrixGroup?: boolean } | undefined)?.isMatrixGroup) {
       return false;
     }
-    if (!drop.data) {
-      return false;
-    }
-    if (drag.dropContainer === drop) {
-      return true;
-    }
-    const sourceData = drag.dropContainer?.data as TaskDropListData | null | undefined;
-    return sourceData?.quadrantId !== drop.data.quadrantId;
+    return Boolean(drop.data);
   };
 
   readonly isGroupDrag = (drag: CdkDrag): boolean =>

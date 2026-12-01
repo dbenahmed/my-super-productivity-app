@@ -26,10 +26,11 @@
     @include noIosFocusZoom();
     // The UA `font` shorthand also forces its own family here; follow the app stack.
     font-family: inherit;
+    font-size: var(--tt-font-meta);
     border-top: 1px solid transparent;
     border-bottom: 1px solid transparent;
-    height: 40px;
-    padding: var(--s-quarter);
+    height: 28px;
+    padding: 0 4px;
     background: transparent;
 
     &:hover,

@@ -10,7 +10,9 @@
   position: relative;
   z-index: 1;
   display: block;
-  padding-bottom: var(--s);
+  min-height: 100%;
+  background: var(--tt-bg-main);
+  padding-bottom: var(--s2);
 
   task-list {
     padding: 0;
@@ -32,36 +34,57 @@ progress-bar {
   }
 }
 
-.task-title-wrapper {
-  min-height: var(--tt-header-height);
+.tt-inspector-topbar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 10px 0 14px;
+  background: var(--tt-bg-main);
+  border-bottom: 1px solid var(--tt-border);
+}
+
+.tt-inspector-topbar__label {
+  font-size: var(--tt-font-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--tt-text-muted);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+}
+
+.tt-inspector-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.task-title-wrapper {
+  display: flex;
+  align-items: flex-start;
   z-index: var(--z-right-panel);
   border-radius: 0;
   margin: 0;
-  padding: var(--tt-space-2) var(--tt-space-3);
+  padding: 14px 14px 12px;
+  background: var(--tt-bg-surface);
   border-bottom: 1px solid var(--tt-border);
 
   task-title {
     flex: 1;
     min-width: 0;
-    padding-top: var(--tt-space-1);
-    padding-bottom: var(--tt-space-1);
-    margin-top: 0;
+    padding: 0;
+    margin: 0;
     color: var(--tt-text-primary);
   }
+}
 
-  .task-detail-more-btn {
-    flex: 0 0 auto;
-    margin-inline-end: var(--s-half);
-  }
+.task-detail-more-btn {
+  flex: 0 0 auto;
 }
 
 .tt-inspector-close-btn {
   flex-shrink: 0;
-  width: 28px !important;
-  height: 28px !important;
+  width: 26px !important;
+  height: 26px !important;
   padding: 0 !important;
   color: var(--tt-text-muted);
 
@@ -80,10 +103,11 @@ progress-bar {
 .tt-inspector-controls {
   display: flex;
   flex-direction: column;
-  gap: var(--tt-space-3);
-  padding: var(--tt-space-3) var(--tt-space-4);
+  gap: 10px;
+  padding: 10px 14px 12px;
+  margin-bottom: 6px;
   border-bottom: 1px solid var(--tt-border);
-  background: var(--tt-bg-inspector);
+  background: var(--tt-bg-surface);
 }
 
 .tt-control-label {
@@ -96,13 +120,13 @@ progress-bar {
 .tt-focus-timer-btn {
   display: flex;
   align-items: center;
-  gap: var(--tt-space-2);
+  gap: 8px;
   width: 100%;
-  min-height: 36px;
-  padding: 6px var(--tt-space-3);
-  border: 1px solid var(--tt-border-strong);
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--tt-border);
   border-radius: var(--tt-radius);
-  background: var(--tt-bg-surface);
+  background: var(--tt-bg-main);
   color: var(--tt-text-primary);
   font-family: inherit;
   font-size: var(--tt-font-meta);
@@ -113,9 +137,9 @@ progress-bar {
     border-color var(--transition-duration-xs) ease;
 
   mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
     color: var(--tt-accent);
   }
 
@@ -139,20 +163,20 @@ progress-bar {
 .tt-focus-timer-btn__readout {
   margin-inline-start: auto;
   font-size: var(--tt-font-xs);
-  color: var(--tt-text-secondary);
+  color: var(--tt-text-muted);
 }
 
 .tt-priority-bar,
 .tt-estimate-presets {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .tt-priority-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--tt-space-1);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .tt-priority-btn {
@@ -164,7 +188,7 @@ progress-bar {
   padding: 0 6px;
   border: 1px solid var(--tt-border);
   border-radius: var(--tt-radius);
-  background: transparent;
+  background: var(--tt-bg-main);
   color: var(--tt-text-secondary);
   font-family: inherit;
   font-size: var(--tt-font-xs);
@@ -179,6 +203,7 @@ progress-bar {
 
   &:hover {
     background: var(--tt-bg-hover);
+    color: var(--tt-text-primary);
   }
 
   &.tt-priority-btn--none mat-icon {
@@ -198,35 +223,49 @@ progress-bar {
   }
 
   &.is-active {
-    background: var(--tt-bg-selected);
+    background: var(--tt-accent-soft);
     border-color: var(--tt-accent);
     color: var(--tt-text-primary);
     font-weight: var(--font-weight-semibold);
   }
 }
 
+.tt-inspector-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
 .tt-ai-handoff-btn,
 .tt-wont-do-btn,
 .tt-inspector-action-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--tt-border-strong);
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--tt-border);
   border-radius: var(--tt-radius);
   background: var(--tt-bg-main);
   color: var(--tt-text-secondary);
   font-family: inherit;
-  font-size: var(--tt-font-meta);
+  font-size: var(--tt-font-xs);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
 
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   mat-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
   }
 
   &:hover {
@@ -235,9 +274,9 @@ progress-bar {
   }
 
   &.is-active {
-    background: var(--tt-ai-bg);
-    border-color: var(--tt-ai-border);
-    color: var(--tt-ai-fg);
+    background: var(--tt-accent-soft);
+    border-color: var(--tt-accent);
+    color: var(--tt-accent);
     font-weight: var(--font-weight-semibold);
   }
 }
@@ -309,23 +348,22 @@ progress-bar {
 // already separates the title from the window's top edge, so drop the title's
 // own top margin under it rather than stacking both. The env() is unset
 // without a band, which keeps the margin.
-:host-context(.right-panel) .task-title-wrapper {
+:host-context(.right-panel) .tt-inspector-topbar {
   margin-top: max(0px, var(--s) - env(titlebar-area-height, 0px));
 }
 
 .task-title.task-title {
-  font-weight: bold;
+  font-weight: var(--font-weight-semibold);
   transform-origin: top center;
-  padding: var(--s);
+  padding: 2px 0;
   margin: 0;
   flex-grow: 1;
   // Keep the title shrinkable next to the trailing overflow button so a long
   // unbroken title wraps/truncates instead of pushing the button off-row.
   min-width: 0;
-  margin-top: var(--s-half);
-  line-height: 1.4;
-  min-height: 40px;
-  font-size: 17px;
+  line-height: 1.45;
+  min-height: 0;
+  font-size: 16px;
 
   @include mq(xs) {
     font-size: 15px;
@@ -425,4 +463,16 @@ progress-bar {
 
 .sub-tasks {
   --task-hover-underlay: var(--task-detail-bg);
+}
+
+.tt-notes-preview {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-start: 8px;
+  font-size: var(--tt-font-xs);
+  font-weight: 400;
+  color: var(--tt-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

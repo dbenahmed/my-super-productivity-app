@@ -413,10 +413,17 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
       return true;
     }
 
-    const task = this.task();
-    return this.layoutService.isXs()
-      ? this.isMarkdownChecklist()
-      : !!task.notes || (!task.issueId && !task.attachments?.length);
+    return false;
+  });
+
+  notesPreview = computed(() => {
+    const raw = this.task().notes?.trim();
+    if (!raw) return '';
+    const firstLine = raw
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[#>*\-\s]+/, '').trim())
+      .find((line) => line.length > 0);
+    return firstLine ?? '';
   });
 
   // Task-based computed signals
@@ -788,6 +795,13 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   closeInspector(): void {
     this._uiTaskSelection.clearSelection();
     this.taskService.setSelectedId(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onDocumentEscape(): void {
+    if (this.isDialogMode()) return;
+    if (document.querySelector('.cdk-overlay-pane')) return;
+    this.closeInspector();
   }
 
   scheduleTask(): void {

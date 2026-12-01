@@ -296,6 +296,14 @@
   font-size: var(--tt-font-title);
 }
 
+.tt-quadrant__drop-tail {
+  flex: 1;
+  min-height: 24px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--tt-radius);
+}
+
 .tt-groups-list,
 .tt-group-tasks {
   display: flex;
@@ -623,7 +631,8 @@
 }
 
 .tt-matrix-card__done {
-  --done-toggle-size: 28px;
+  --done-toggle-size: 16px;
+  --done-toggle-glyph-size: 16px;
   color: var(--q-accent);
   flex-shrink: 0;
 }

@@ -2,6 +2,42 @@
   class="wrapper"
   (contextmenu)="!isDialogMode() && openTaskMenu($event)"
 >
+  @if (!isDialogMode()) {
+    <div class="tt-inspector-topbar">
+      <span class="tt-inspector-topbar__label">Task Details</span>
+      <div class="tt-inspector-topbar__actions">
+        <!-- Touch devices have no right-click/hover menu at any width (#10835) -->
+        @if (layoutService.isXs() || IS_TOUCH_PRIMARY) {
+          <button
+            mat-icon-button
+            class="task-detail-more-btn"
+            (click)="openTaskMenu($event)"
+            [attr.aria-label]="T.G.MORE_ACTIONS | translate"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="taskContextMenu()?.isOpen() ?? false"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          class="tt-inspector-close-btn"
+          (click)="closeInspector()"
+          matTooltip="Collapse panel"
+          aria-label="Collapse task inspector"
+          data-testid="inspector-collapse-btn"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+    </div>
+    <task-context-menu
+      [isAdvancedControls]="true"
+      [task]="task()"
+    ></task-context-menu>
+  }
+
   <header class="task-title-wrapper">
     <task-title
       [resetToLastExternalValueTrigger]="task()"
@@ -9,38 +45,6 @@
       [value]="task().title || ''"
       class="task-title"
     ></task-title>
-    <!-- Touch devices have no right-click/hover menu at any width (#10835) -->
-    @if ((layoutService.isXs() || IS_TOUCH_PRIMARY) && !isDialogMode()) {
-      <button
-        mat-icon-button
-        class="task-detail-more-btn"
-        (click)="openTaskMenu($event)"
-        [attr.aria-label]="T.G.MORE_ACTIONS | translate"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="taskContextMenu()?.isOpen() ?? false"
-      >
-        <mat-icon>more_vert</mat-icon>
-      </button>
-    }
-    @if (!isDialogMode()) {
-      <task-context-menu
-        [isAdvancedControls]="true"
-        [task]="task()"
-      ></task-context-menu>
-    }
-    @if (!isDialogMode()) {
-      <button
-        mat-icon-button
-        type="button"
-        class="tt-inspector-close-btn"
-        (click)="closeInspector()"
-        matTooltip="Collapse panel"
-        aria-label="Collapse task inspector"
-        data-testid="inspector-collapse-btn"
-      >
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-    }
   </header>
 
   <section
@@ -64,58 +68,65 @@
       </button>
     }
 
-    @if (!task().isDone) {
+    <div class="tt-inspector-action-row">
+      @if (!task().isDone) {
+        <button
+          type="button"
+          class="tt-ai-handoff-btn"
+          [class.is-active]="isWaitingOnAi()"
+          [attr.aria-pressed]="isWaitingOnAi()"
+          (click)="toggleAiHandoff()"
+          data-testid="inspector-ai-handoff-btn"
+        >
+          <mat-icon>smart_toy</mat-icon>
+          <span>{{ isWaitingOnAi() ? 'Waiting on AI' : 'Hand off to AI' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="tt-wont-do-btn"
+          (click)="markWontDo()"
+          data-testid="inspector-wont-do-btn"
+        >
+          <mat-icon>block</mat-icon>
+          <span>{{ T.F.TASK.CMP.MARK_WONT_DO | translate }}</span>
+        </button>
+      }
+
       <button
         type="button"
-        class="tt-ai-handoff-btn"
-        [class.is-active]="isWaitingOnAi()"
-        [attr.aria-pressed]="isWaitingOnAi()"
-        (click)="toggleAiHandoff()"
-        data-testid="inspector-ai-handoff-btn"
+        class="tt-inspector-action-btn"
+        [class.is-active]="task().isDone"
+        (click)="toggleDone()"
+        data-testid="inspector-toggle-done-btn"
       >
-        <mat-icon>smart_toy</mat-icon>
-        <span>{{ isWaitingOnAi() ? 'Waiting on AI' : 'Hand off to AI' }}</span>
+        <mat-icon>{{ task().isDone ? 'undo' : 'check' }}</mat-icon>
+        <span>{{
+          (task().isDone ? T.F.TASK.CMP.MARK_UNDONE : T.F.TASK.CMP.MARK_DONE) | translate
+        }}</span>
       </button>
 
       <button
         type="button"
-        class="tt-wont-do-btn"
-        (click)="markWontDo()"
-        data-testid="inspector-wont-do-btn"
+        class="tt-inspector-action-btn"
+        (click)="editCompleted()"
+        [title]="
+          task().doneOn
+            ? (T.F.TASK.ADDITIONAL_INFO.COMPLETED_ON | translate) +
+              ' ' +
+              (task().doneOn | localeDate: 'short' : undefined : locale())
+            : 'Complete on date'
+        "
+        data-testid="inspector-complete-date-btn"
       >
-        <mat-icon>block</mat-icon>
-        <span>{{ T.F.TASK.CMP.MARK_WONT_DO | translate }}</span>
+        <mat-icon>event_available</mat-icon>
+        <span>{{
+          task().doneOn
+            ? (task().doneOn | localeDate: 'short' : undefined : locale())
+            : 'Done on date'
+        }}</span>
       </button>
-    }
-
-    <button
-      type="button"
-      class="tt-inspector-action-btn"
-      [class.is-active]="task().isDone"
-      (click)="toggleDone()"
-      data-testid="inspector-toggle-done-btn"
-    >
-      <mat-icon>{{ task().isDone ? 'undo' : 'check' }}</mat-icon>
-      <span>{{
-        (task().isDone ? T.F.TASK.CMP.MARK_UNDONE : T.F.TASK.CMP.MARK_DONE) | translate
-      }}</span>
-    </button>
-
-    <button
-      type="button"
-      class="tt-inspector-action-btn"
-      (click)="editCompleted()"
-      data-testid="inspector-complete-date-btn"
-    >
-      <mat-icon>event_available</mat-icon>
-      <span>{{
-        task().doneOn
-          ? (T.F.TASK.ADDITIONAL_INFO.COMPLETED_ON | translate) +
-            ' ' +
-            (task().doneOn | localeDate: 'short' : undefined : locale())
-          : 'Complete on date...'
-      }}</span>
-    </button>
+    </div>
 
     <div
       class="tt-priority-bar"
@@ -147,6 +158,16 @@
       >
         <span class="tt-control-label">Estimate</span>
         <div class="tt-preset-chips">
+          <button
+            type="button"
+            class="tt-preset-chip"
+            [class.is-active]="!task().timeEstimate"
+            (click)="setTimeEstimatePreset(0)"
+            [attr.aria-pressed]="!task().timeEstimate"
+            data-testid="inspector-estimate-none-btn"
+          >
+            None
+          </button>
           @for (preset of timeEstimatePresets; track preset.ms) {
             <button
               type="button"
@@ -405,6 +426,9 @@
         <!-- No content yet: hint that this section can hold a note or a checklist -->
         <mat-icon>chat_bubble_outline</mat-icon>
         <span>{{ T.F.TASK.ADDITIONAL_INFO.NOTES_OR_CHECKLIST | translate }}</span>
+      }
+      @if (!noteWrapperElRef.expanded && notesPreview(); as preview) {
+        <span class="tt-notes-preview">{{ preview }}</span>
       }
     </ng-container>
 
