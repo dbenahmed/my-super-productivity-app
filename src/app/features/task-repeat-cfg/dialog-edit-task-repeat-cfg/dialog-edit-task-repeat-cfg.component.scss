@@ -1,5 +1,16 @@
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
 h1 mat-icon {
-  transform: rotate(45deg);
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--tt-accent);
 }
 
 h1,
@@ -38,7 +49,7 @@ mat-dialog-actions {
 
 // One width for every preset and with Options open, so nothing reflows.
 .form-wrapper {
-  width: 620px;
+  width: 500px;
   min-width: 280px;
   max-width: 100%;
 }
@@ -56,8 +67,8 @@ mat-dialog-actions {
 
 :host ::ng-deep .collapsible-title {
   flex-grow: 0 !important;
-  font-weight: bold;
-  font-size: 17px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--tt-font-title);
 }
 
 // Flush with the fields above and below; the last field or chip row inside

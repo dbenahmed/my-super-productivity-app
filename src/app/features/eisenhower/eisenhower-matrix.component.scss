@@ -154,7 +154,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px 8px;
+  padding: 9px 12px 6px;
   background: transparent;
   flex-shrink: 0;
 }
@@ -162,7 +162,7 @@
 .tt-quadrant__title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -170,12 +170,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--q-accent);
   color: var(--tt-q-badge-ink);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: var(--font-weight-bold);
   line-height: 1;
   flex-shrink: 0;
@@ -183,7 +183,7 @@
 
 .tt-quadrant__title {
   margin: 0;
-  font-size: var(--tt-font-title);
+  font-size: var(--tt-font-meta);
   font-weight: var(--font-weight-semibold);
   color: var(--q-accent);
   white-space: nowrap;

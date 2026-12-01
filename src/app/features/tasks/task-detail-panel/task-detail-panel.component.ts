@@ -114,8 +114,15 @@ import {
   AddSubtaskInputCloseReason,
 } from '../add-subtask-input/add-subtask-input.component';
 import { findNextTaskAfterSubtree } from '../../../util/find-adjacent-focusable';
+import { FormsModule } from '@angular/forms';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
 import { getWontDoChanges, isWontDoTask } from '../util/is-wont-do-task';
+import { canDropTaskIntoSubTaskList } from '../util/can-convert-task-to-sub-task';
+import { TaskDuplicateService } from '../task-duplicate.service';
+import { selectAllProjects } from '../../project/store/project.selectors';
+import { selectAllTasksWithSubTasks } from '../store/task.selectors';
+import { Project } from '../../project/project.model';
 import { hasModifierKey } from '@angular/cdk/keycodes';
 
 @Component({
@@ -151,6 +158,10 @@ import { hasModifierKey } from '@angular/cdk/keycodes';
     TranslatePipe,
     IssueIconPipe,
     AddSubtaskInputComponent,
+    FormsModule,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     TaskContextMenuComponent,
   ],
 })
@@ -162,6 +173,48 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   aiHandoffService = inject(AiHandoffService);
   layoutService = inject(LayoutService);
   private readonly _uiTaskSelection = inject(UiTaskSelectionService);
+  private readonly _taskDuplicateService = inject(TaskDuplicateService);
+  private _store = inject(Store);
+
+  private readonly _allProjects = this._store.selectSignal(selectAllProjects);
+  private readonly _allParentTasks = this._store.selectSignal(selectAllTasksWithSubTasks);
+
+  readonly parentSearchQuery = signal('');
+  readonly subtaskSearchQuery = signal('');
+  readonly isParentPickerOpen = signal(false);
+  readonly isSubtaskPickerOpen = signal(false);
+
+  readonly availableProjects = computed<Project[]>(() =>
+    this._allProjects().filter((p) => !p.isArchived && !p.isHiddenFromMenu),
+  );
+
+  readonly currentProject = computed<Project | undefined>(() => {
+    const projectId = this.task().projectId;
+    if (!projectId) return undefined;
+    return this._allProjects().find((p) => p.id === projectId);
+  });
+
+  readonly canAssignParent = computed<boolean>(() =>
+    canDropTaskIntoSubTaskList(this.task()),
+  );
+
+  readonly filteredParentCandidates = computed<TaskWithSubTasks[]>(() => {
+    const currentId = this.task().id;
+    const q = this.parentSearchQuery().trim().toLowerCase();
+    return this._allParentTasks()
+      .filter((t) => t.id !== currentId && !t.parentId && !t.isDone)
+      .filter((t) => !q || t.title.toLowerCase().includes(q))
+      .slice(0, 30);
+  });
+
+  readonly filteredSubtaskCandidates = computed<TaskWithSubTasks[]>(() => {
+    const currentId = this.task().id;
+    const q = this.subtaskSearchQuery().trim().toLowerCase();
+    return this._allParentTasks()
+      .filter((t) => t.id !== currentId && !t.isDone && canDropTaskIntoSubTaskList(t))
+      .filter((t) => !q || t.title.toLowerCase().includes(q))
+      .slice(0, 30);
+  });
 
   private _clipboardImageService = inject(ClipboardImageService);
   private _globalConfigService = inject(GlobalConfigService);
@@ -169,7 +222,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _taskRepeatCfgService = inject(TaskRepeatCfgService);
   private _matDialog = inject(MatDialog);
-  private _store = inject(Store);
   private readonly _issueSyncState = inject(IssueSyncStateService);
   private _translateService = inject(TranslateService);
   private _destroyRef = inject(DestroyRef);
@@ -732,6 +784,99 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     } else {
       this.taskService.setDone(task.id);
     }
+  }
+
+  moveToProject(projectId: string): void {
+    const task = this.task();
+    if (task.parentId || task.projectId === projectId) return;
+    this.taskService.moveToProject(task, projectId);
+  }
+
+  toggleParentPicker(): void {
+    const next = !this.isParentPickerOpen();
+    this.isParentPickerOpen.set(next);
+    if (next) {
+      this.parentSearchQuery.set('');
+      this.isSubtaskPickerOpen.set(false);
+    }
+  }
+
+  toggleSubtaskPicker(): void {
+    const next = !this.isSubtaskPickerOpen();
+    this.isSubtaskPickerOpen.set(next);
+    if (next) {
+      this.subtaskSearchQuery.set('');
+      this.isParentPickerOpen.set(false);
+    }
+  }
+
+  assignParentTask(parentTask: TaskWithSubTasks): void {
+    const task = this.task();
+    if (!canDropTaskIntoSubTaskList(task) || parentTask.id === task.id) return;
+    this._convertToSubTask(task, parentTask);
+    this.parentSearchQuery.set('');
+    this.isParentPickerOpen.set(false);
+  }
+
+  attachExistingSubtask(childTask: TaskWithSubTasks): void {
+    const parentTask = this.task();
+    if (
+      parentTask.parentId ||
+      childTask.id === parentTask.id ||
+      !canDropTaskIntoSubTaskList(childTask)
+    ) {
+      return;
+    }
+    this._convertToSubTask(childTask, parentTask);
+    this.subtaskSearchQuery.set('');
+    this.isSubtaskPickerOpen.set(false);
+  }
+
+  convertToMainTask(): void {
+    const task = this.task();
+    if (!task.parentId) return;
+    this.taskService.convertToMainTask(task);
+  }
+
+  duplicateTask(): void {
+    this._taskDuplicateService.duplicate(this.task());
+  }
+
+  deleteTask(): void {
+    this.taskService.remove(this.task());
+  }
+
+  async editTaskRepeatCfg(): Promise<void> {
+    const { DialogEditTaskRepeatCfgComponent } =
+      // eslint-disable-next-line local-rules/no-sibling-feature-ui -- matches task.component.ts repeat dialog lazy import
+      await import('../../task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component');
+    this._matDialog.open(DialogEditTaskRepeatCfgComponent, {
+      data: {
+        task: this.task(),
+        targetDate: this.task().dueDay || getDbDateStr(new Date(this.task().created)),
+      },
+    });
+  }
+
+  private _convertToSubTask(
+    childTask: TaskWithSubTasks,
+    targetParent: TaskWithSubTasks,
+  ): void {
+    if (childTask.dueWithTime || childTask.remindAt) {
+      this._store.dispatch(
+        TaskSharedActions.unscheduleTask({
+          id: childTask.id,
+          isSkipToast: !childTask.remindAt,
+        }),
+      );
+    }
+    this._store.dispatch(
+      TaskSharedActions.convertToSubTask({
+        taskId: childTask.id,
+        targetParentId: targetParent.id,
+        afterTaskId: targetParent.subTaskIds?.at(-1) ?? null,
+      }),
+    );
   }
 
   estimateTime(): void {
