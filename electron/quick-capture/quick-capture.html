@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Quick Capture</title>
+    <link
+      rel="stylesheet"
+      href="./quick-capture.css"
+    />
+  </head>
+  <body>
+    <div class="capture-shell">
+      <div class="capture-header">
+        <span class="capture-badge">Quick Capture</span>
+        <div
+          class="target-toggle"
+          role="group"
+          aria-label="Destination"
+        >
+          <button
+            id="target-inbox"
+            type="button"
+            class="target-btn is-active"
+            data-target="inbox"
+          >
+            Inbox (later)
+          </button>
+          <button
+            id="target-today"
+            type="button"
+            class="target-btn"
+            data-target="today"
+          >
+            Today
+          </button>
+        </div>
+        <button
+          id="open-inbox-btn"
+          type="button"
+          class="open-inbox-btn"
+          title="Open Inbox (Ctrl+I)"
+        >
+          Open Inbox
+        </button>
+      </div>
+
+      <input
+        id="task-title"
+        type="text"
+        class="title-input"
+        placeholder="Jot a task for later... (supports @date, #tag, +project, 30m, p1)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+
+      <input
+        id="task-notes"
+        type="text"
+        class="notes-input"
+        placeholder="Optional note..."
+        autocomplete="off"
+      />
+
+      <div class="capture-footer">
+        <div class="hints">
+          <span><kbd>Enter</kbd> Save</span>
+          <span><kbd>Ctrl+Enter</kbd> Save &amp; another</span>
+          <span><kbd>Tab</kbd> Notes</span>
+          <span><kbd>Ctrl+I</kbd> Open Inbox</span>
+          <span><kbd>Esc</kbd> Close</span>
+        </div>
+        <span
+          id="status-msg"
+          class="status-msg"
+          aria-live="polite"
+        ></span>
+      </div>
+    </div>
+
+    <script src="./quick-capture-renderer.js"></script>
+  </body>
+</html>
