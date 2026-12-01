@@ -1,0 +1,140 @@
+<div
+  class="command-palette"
+  (keydown)="onKeyDown($event)"
+>
+  <div
+    class="tabs-bar"
+    role="tablist"
+  >
+    @for (cat of categories; track cat) {
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.is-active]="activeCategory() === cat"
+        [attr.aria-selected]="activeCategory() === cat"
+        (click)="selectCategory(cat)"
+      >
+        <span>{{ categoryLabelKey[cat] | translate }}</span>
+        @if (query().trim()) {
+          <span class="tab-count">{{ categoryCounts()[cat] }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <div class="search-row">
+    <mat-icon
+      class="search-icon"
+      aria-hidden="true"
+    >
+      search
+    </mat-icon>
+    <input
+      #searchInput
+      type="text"
+      class="search-input"
+      [value]="query()"
+      (input)="onQueryChange($any($event.target).value)"
+      [placeholder]="T.CP.PLACEHOLDER | translate"
+      [attr.aria-label]="T.CP.PLACEHOLDER | translate"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    @if (query()) {
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearQuery()"
+        [attr.aria-label]="T.G.CLOSE | translate"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </div>
+
+  <div
+    class="results-list"
+    role="listbox"
+  >
+    @if (filteredItems().length === 0) {
+      <div class="empty-state">{{ T.CP.EMPTY | translate }}</div>
+    } @else {
+      @for (item of filteredItems(); track item.id; let i = $index) {
+        <div
+          #resultRow
+          role="option"
+          class="result-row"
+          [class.is-selected]="selectedIndex() === i"
+          [class.is-done]="item.isDone"
+          [attr.aria-selected]="selectedIndex() === i"
+          (mouseenter)="selectedIndex.set(i)"
+          (click)="executeItem(item)"
+        >
+          <mat-icon
+            class="item-icon"
+            [style.color]="item.iconColor || null"
+            aria-hidden="true"
+          >
+            {{ item.icon }}
+          </mat-icon>
+
+          <div class="item-body">
+            <span class="item-title">{{ item.title }}</span>
+            @if (item.subtitle) {
+              <span class="item-subtitle">{{ item.subtitle }}</span>
+            }
+          </div>
+
+          <div class="item-meta">
+            @if (item.secondaryAction && !item.isDone) {
+              <button
+                type="button"
+                class="quick-action-btn"
+                [matTooltip]="T.CP.START_TASK_TOOLTIP | translate"
+                (click)="executeSecondary(item, $event)"
+              >
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            }
+
+            @if (activeCategory() === 'all') {
+              <span class="category-badge">
+                {{ itemCategoryBadgeKey[item.category] | translate }}
+              </span>
+            }
+
+            @if (item.shortcut) {
+              <kbd class="shortcut-kbd">{{ item.shortcut }}</kbd>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="footer-hints">
+    <span class="hint">
+      <kbd>Tab</kbd>
+      {{ T.CP.HINTS.SWITCH_TAB | translate }}
+    </span>
+    <span class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>
+      {{ T.CP.HINTS.NAVIGATE | translate }}
+    </span>
+    <span class="hint">
+      <kbd>Enter</kbd>
+      {{ T.CP.HINTS.OPEN | translate }}
+    </span>
+    @if (activeItem()?.secondaryAction) {
+      <span class="hint">
+        <kbd>Shift+Enter</kbd>
+        {{ T.CP.HINTS.START_TASK | translate }}
+      </span>
+    }
+    <span class="hint">
+      <kbd>Esc</kbd>
+      {{ T.G.CLOSE | translate }}
+    </span>
+  </div>
+</div>

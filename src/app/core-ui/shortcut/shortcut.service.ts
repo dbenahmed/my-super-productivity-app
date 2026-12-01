@@ -26,6 +26,8 @@ import { TODAY_TAG } from '../../features/tag/tag.const';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { TaskViewCustomizerService } from '../../features/task-view-customizer/task-view-customizer.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
+import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
+import type { DialogCommandPaletteComponent } from '../command-palette/dialog-command-palette.component';
 
 // NOTE: Relying on Angular CDK overlay CSS class names keeps shortcut suppression simple.
 // If CDK changes these class names we only need to adjust the helpers below.
@@ -73,6 +75,9 @@ export class ShortcutService {
   private _taskShortcutService = inject(TaskShortcutService);
   private _overlayContainer = inject(OverlayContainer);
   private _isNoteTaskHandoffPending = false;
+  private _commandPaletteDialogRef: MatDialogRef<DialogCommandPaletteComponent> | null =
+    null;
+  private _isCommandPaletteOpening = false;
   private _taskViewCustomizerService = inject(TaskViewCustomizerService);
 
   isCtrlPressed$: Observable<boolean> = fromEvent(document, 'keydown').pipe(
@@ -212,6 +217,29 @@ export class ShortcutService {
 
     const keys = cfg.keyboard;
     const el = ev.target as HTMLElement;
+    const commandPaletteCombo =
+      keys.openCommandPalette === undefined
+        ? DEFAULT_GLOBAL_CONFIG.keyboard.openCommandPalette
+        : keys.openCommandPalette;
+
+    if (commandPaletteCombo && checkKeyCombo(ev, commandPaletteCombo)) {
+      if (this._commandPaletteDialogRef) {
+        ev.preventDefault();
+        this._commandPaletteDialogRef.close();
+        return;
+      }
+      const hasModifier = ev.ctrlKey || ev.metaKey || ev.altKey;
+      if (
+        this._matDialog.openDialogs.length === 0 &&
+        !this._isCommandPaletteOpening &&
+        (hasModifier || !isInputElement(el))
+      ) {
+        ev.preventDefault();
+        void this._openCommandPalette();
+        return;
+      }
+    }
+
     const hasBlockingOverlay =
       this._matDialog.openDialogs.length > 0 || this._hasOpenCdkOverlay();
 
@@ -380,6 +408,32 @@ export class ShortcutService {
         this._pluginBridgeService.executeShortcut(`${shortcut.pluginId}:${shortcut.id}`);
         return;
       }
+    }
+  }
+
+  private async _openCommandPalette(): Promise<void> {
+    this._isCommandPaletteOpening = true;
+    try {
+      const { DialogCommandPaletteComponent } =
+        await import('../command-palette/dialog-command-palette.component');
+      if (this._matDialog.openDialogs.length > 0) {
+        return;
+      }
+      const ref = this._matDialog.open(DialogCommandPaletteComponent, {
+        panelClass: 'command-palette-dialog',
+        width: '640px',
+        maxWidth: '92vw',
+        restoreFocus: true,
+        autoFocus: 'input',
+      });
+      this._commandPaletteDialogRef = ref;
+      ref.afterClosed().subscribe(() => {
+        if (this._commandPaletteDialogRef === ref) {
+          this._commandPaletteDialogRef = null;
+        }
+      });
+    } finally {
+      this._isCommandPaletteOpening = false;
     }
   }
 

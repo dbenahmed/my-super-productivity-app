@@ -156,6 +156,7 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     toggleSideNavMode: 'Ctrl+B',
     showHelp: '?',
     showSearchBar: 'Shift+F',
+    openCommandPalette: 'Ctrl+K',
     toggleBacklog: 'B',
     goToFocusMode: 'F',
     goToWorkView: 'W',
