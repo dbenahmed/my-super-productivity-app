@@ -22,11 +22,18 @@ const registerShowAppShortCuts = (cfg: KeyboardConfig): void => {
 
   if (cfg) {
     const mainWin = getWin();
-    Object.keys(cfg)
+    const resolvedCfg: KeyboardConfig = {
+      ...cfg,
+      globalQuickCapture:
+        cfg.globalQuickCapture === undefined
+          ? 'Ctrl+Shift+Space'
+          : cfg.globalQuickCapture,
+    };
+    Object.keys(resolvedCfg)
       .filter((key: string) => GLOBAL_KEY_CFG_KEYS.includes(key as keyof KeyboardConfig))
       .forEach((key: string) => {
         let actionFn: () => void;
-        const shortcut = cfg[key as keyof KeyboardConfig];
+        const shortcut = resolvedCfg[key as keyof KeyboardConfig];
 
         switch (key) {
           case 'globalShowHide':
