@@ -89,6 +89,13 @@ export const APP_ROUTES: Routes = [
     canActivate: [FocusOverlayOpenGuard],
   },
   {
+    path: 'notes',
+    loadComponent: () =>
+      import('./pages/notes-page/notes-page.component').then((m) => m.NotesPageComponent),
+    data: { page: 'notes' },
+    canActivate: [FocusOverlayOpenGuard],
+  },
+  {
     path: 'boards',
     loadComponent: () => import('./routes/pages.routes').then((m) => m.BoardsComponent),
     data: {

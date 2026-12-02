@@ -584,6 +584,17 @@ export class DialogCommandPaletteComponent {
           void this._router.navigate([`/project/${INBOX_PROJECT.id}/tasks`]);
         },
       },
+      {
+        id: 'nav:notes',
+        category: 'navigation',
+        title: this._translate.instant(T.CP.NAV.NOTES),
+        subtitle: viewSubtitle,
+        icon: 'description',
+        keywords: ['markdown', 'obsidian', 'vault', 'memo'],
+        action: () => {
+          void this._router.navigate(['/notes']);
+        },
+      },
     ];
 
     if (features.isPlannerEnabled) {

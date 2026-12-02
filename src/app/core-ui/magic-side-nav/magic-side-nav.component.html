@@ -66,6 +66,19 @@
         <mat-icon>{{ NAV_SECTION_ICON.EISENHOWER }}</mat-icon>
       </a>
 
+      <a
+        class="nav-rail__btn"
+        [class.is-active]="activeRailTab() === 'notes'"
+        [routerLink]="['/notes']"
+        (click)="navigateFromRail('/notes', $event)"
+        [matTooltip]="T.F.NOTES_PAGE.TITLE | translate"
+        matTooltipPosition="right"
+        [attr.aria-label]="T.F.NOTES_PAGE.TITLE | translate"
+        data-testid="rail-notes-btn"
+      >
+        <mat-icon>description</mat-icon>
+      </a>
+
       @if (isSchedulerEnabled()) {
         <a
           class="nav-rail__btn"
@@ -219,6 +232,15 @@
           [attr.aria-label]="T.F.BOARDS.DEFAULT.EISENHAUER_MATRIX | translate"
         >
           <mat-icon>{{ NAV_SECTION_ICON.EISENHOWER }}</mat-icon>
+        </button>
+        <button
+          type="button"
+          class="nav-rail__btn"
+          [class.is-active]="activeRailTab() === 'notes'"
+          (click)="onMobileQuickNavigate('/notes')"
+          [attr.aria-label]="T.F.NOTES_PAGE.TITLE | translate"
+        >
+          <mat-icon>description</mat-icon>
         </button>
         @if (isSchedulerEnabled()) {
           <button

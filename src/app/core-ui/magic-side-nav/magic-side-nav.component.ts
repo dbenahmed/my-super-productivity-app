@@ -151,11 +151,12 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   );
   readonly isFocusOverlayShown = this._focusModeService.isOverlayShown;
   readonly activeRailTab = computed<
-    'tasks' | 'eisenhower' | 'schedule' | 'focus' | 'search' | 'config'
+    'tasks' | 'eisenhower' | 'notes' | 'schedule' | 'focus' | 'search' | 'config'
   >(() => {
     if (this.isFocusOverlayShown()) return 'focus';
     const url = this.currentUrl() || '';
     if (url.startsWith('/eisenhower')) return 'eisenhower';
+    if (url.startsWith('/notes')) return 'notes';
     if (url.startsWith('/schedule')) return 'schedule';
     if (url.startsWith('/search')) return 'search';
     if (url.startsWith('/config')) return 'config';

@@ -31,6 +31,12 @@ import {
 } from './shared-with-frontend/assistant-access.model';
 import { JiraElectronApi } from './shared-with-frontend/jira-request.model';
 
+import {
+  ObsidianFileReadResult,
+  ObsidianFileWriteResult,
+  ObsidianVaultEntry,
+} from './shared-with-frontend/obsidian-vault.model';
+
 export interface ElectronAPI {
   on(channel: string, listener: (...args: unknown[]) => void): void;
 
@@ -163,6 +169,25 @@ export interface ElectronAPI {
    * disappeared.
    */
   imageCacheGetDataUrl(id: string): Promise<string | null>;
+
+  obsidianPickVault(): Promise<string | null>;
+
+  obsidianListFiles(vaultPath: string): Promise<ObsidianVaultEntry[]>;
+
+  obsidianReadFile(
+    vaultPath: string,
+    relativePath: string,
+  ): Promise<ObsidianFileReadResult>;
+
+  obsidianWriteFile(
+    vaultPath: string,
+    relativePath: string,
+    content: string,
+  ): Promise<ObsidianFileWriteResult>;
+
+  obsidianOpenInApp(vaultPath: string, relativePath: string): Promise<void>;
+
+  obsidianRevealInExplorer(vaultPath: string, relativePath: string): Promise<void>;
 
   // checkDirExists(dirPath: string): Promise<true | Error>;
 
