@@ -1,8 +1,34 @@
-> **Local Fork Updates (2026-11-29 — Local REST API Extensions):**
-> - **Task Priority via Local REST API:** Added `priority` (`1` = Low, `2` = Medium, `3` = High, or `null`) to `ALLOWED_TASK_FIELDS` and `WritableTaskFields` in `src/app/features/tasks/local-rest-api-task-routes.service.ts` so `POST /tasks` and `PATCH /tasks/:id` can read and set native task priorities.
-> - **Boards / Views Endpoints (`/boards`):** Added `LocalRestApiBoardsRoutesService` (`src/app/features/boards/local-rest-api-boards-routes.service.ts`, registered in `src/main.ts`) exposing `GET /boards`, `GET /boards/:id`, and `PATCH /boards/:id` (including panel `priorityRule` updates `'none' | '1' | '2' | '3'`).
-> - **Tag Creation Endpoint (`POST /tags`):** Added `LocalRestApiTagRoutesService` (`src/app/features/tag/local-rest-api-tag-routes.service.ts`, registered in `src/main.ts`) allowing tag creation (`title`, optional `color`, `icon`).
-> - **Eisenhower Matrix Priority Quadrants (`/eisenhower`):** Updated `src/app/features/eisenhower/eisenhower-matrix.service.ts` so quadrants classify, move, and create tasks using native `task.priority` (`3` High → Q1, `2` Medium → Q2, `1` Low → Q3, `null` → Q4) instead of `important` / `urgent` tags.
+# My Super Productivity App (Personal Custom Fork)
+
+> **Note:** This is a personal, customized fork of [Super Productivity](https://super-productivity.com/), tailored for a fast, keyboard-first workflow with TickTick-inspired ergonomics, an Eisenhower Matrix, a Raycast-style Command Palette, Global Quick Capture, and a dedicated Obsidian-style Notes workspace — while keeping all data local and privacy-first. The original upstream README follows below.
+
+## Custom Features & UI Highlights
+
+|                    Work View, Double Sidebar & `?` Shortcuts Menu                     |          Command Palette (`Ctrl+K`) & Task Actions           |
+| :-----------------------------------------------------------------------------------: | :----------------------------------------------------------: |
+| ![Work View & Floating Shortcuts Menu](docs/screenshots/work-view-shortcuts-menu.png) |   ![Command Palette](docs/screenshots/command-palette.png)   |
+|            **Dedicated Notes Page (`/notes`) — Split Markdown & Outline**             |            **Eisenhower Matrix (`/eisenhower`)**             |
+|                    ![Notes Page](docs/screenshots/notes-page.png)                     | ![Eisenhower Matrix](docs/screenshots/eisenhower-matrix.png) |
+
+### What Was Added & Changed
+
+- **TickTick-Inspired UI & Double Sidebar Navigation:** Primary left icon rail (Tasks, Eisenhower Matrix, Notes, Calendar, Focus, Search, Settings) + collapsible secondary drawer, upgraded Task Inspector sidebar (inline pickers, optional completion time, parent navigation & back history), and removed the old header-bar notes toggle button.
+- **Dedicated Notes Page (`/notes`) + Obsidian Vault Explorer:** 3-pane Markdown workspace using the existing synced Notes store (zero sync-schema changes):
+  - _Left Pane (App Notes):_ Search, All/Pinned/Global/Project filters, Sort (Modified/Created/Title A–Z), Zen mode toggle, and right-click context menus (Pin, Duplicate, Move to Project, Lock/Unlock, Color Accent, Create Task, Copy Markdown, Delete).
+  - _Center Pane (Markdown Editor & Preview):_ Edit / Split / Preview modes, 16-action formatting toolbar, editor shortcuts (`Ctrl+B`, `Ctrl+I`, `Ctrl+Shift+S`, `Ctrl+K`, `Ctrl+S`, `Tab`/`Shift+Tab`, auto-continuing lists on `Enter`), interactive preview checkboxes, and a toggleable Heading Outline (TOC).
+  - _Right Pane (Obsidian Vault — Electron):_ Local vault folder picker (`localStorage`), searchable folder tree, expand/collapse all, recent files, right-click actions (Open Preview, Open Edit, Open in Obsidian, Copy `[[wikilink]]`, Reveal in Explorer, Create Task), YAML frontmatter tag/alias chips, clickable `[[wikilinks]]`, and default **Read-Only** preview with an **Edit** toggle to save back to `.md` files.
+  - Drag-resizable left and right pane splitters.
+- **Command Palette (`Ctrl+K`) + Drill-Down Task Actions:** Fuzzy search across Actions, Navigation, and Tasks (`Enter` to open, `Shift+Enter` to start tracking). Press `→` or `Ctrl+Enter` on any task (or use the **Current task** quick entry) to run Start/Pause, Done/Undone, Schedule Today/Tomorrow/Pick/Unschedule, inline Move to Project, inline multi-toggle Edit Tags, Duplicate, and Delete (`Esc`/`Backspace` goes back).
+- **Global Quick Capture (`Ctrl+Shift+Space`) & Smart Inbox:** Floating Electron Quick Capture window targeting Inbox from anywhere on the desktop; Inbox defaults to unscheduled tasks with a quick toggle to show/hide scheduled items.
+- **Richer Quick Add Syntax:** Word-based priority short syntax (`!high`, `!urgent`, `!medium`, `!med`, `!low`) alongside existing date/tag/project parsing.
+- **Floating `?` Shortcuts Menu:** Compact bottom-right `?` button toggling a curated popover of live keyboard shortcuts + 1-click link to the full shortcuts dialog.
+- **Eisenhower Matrix (`/eisenhower`) & Arrange Tasks:** 4-quadrant priority matrix (`3` High → Q1, `2` Medium → Q2, `1` Low → Q3, `null` → Q4) with cross-quadrant drag-and-drop, in-place reordering, collapsible groups, "Only AI" filter, won't-do & completion date actions, and context menu.
+- **Day Log Calendar Mode & Google Drive Sync/Backup:** Day Log calendar mode with task preview blocks, relative backup dates, and unified 1-Client-ID Desktop/Android Google Drive OAuth.
+- **Local REST API Extensions (2026-11-29):** Native task `priority` support on `POST /tasks` and `PATCH /tasks/:id`, `/boards` endpoints (`GET /boards`, `GET /boards/:id`, `PATCH /boards/:id`), and `POST /tags`.
+
+---
+
+## Original Super Productivity README
 
 <a href="https://super-productivity.com/"><img alt="Banner" src="docs/screens/banner.png"/></a>
 
