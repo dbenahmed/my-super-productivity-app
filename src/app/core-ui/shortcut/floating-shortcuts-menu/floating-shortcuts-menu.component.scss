@@ -8,6 +8,10 @@
   &.above-mobile-nav {
     bottom: calc(var(--bar-height) + var(--s2));
   }
+
+  @media (hover: none) and (pointer: coarse) {
+    display: none;
+  }
 }
 
 .trigger-btn {

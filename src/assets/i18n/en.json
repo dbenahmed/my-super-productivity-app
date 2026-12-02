@@ -1829,6 +1829,7 @@
         "AUTH_SERVICE_UNAVAILABLE": "The authentication service is temporarily unavailable (HTTP {{status}}). Please try again.",
         "AUTH_SERVICE_UNAVAILABLE_WITH_REFERENCE": "The authentication service is temporarily unavailable (HTTP {{status}}). Please try again. Reference: {{reference}}.",
         "AUTH_SETUP_FAILED": "Failed to set up authentication. Please try again. If it keeps happening, check your connection and report the error details.",
+        "AUTH_SETUP_FAILED_WITH_DETAIL": "Authentication setup failed: {{detail}}",
         "AUTH_TOKEN_REJECTED": "The sync server rejected this device's sign-in: {{reason}}. If the next sync fails too, choose Configure and sign in again or re-enter your credentials.",
         "BTN_CONFIGURE": "Configure",
         "BTN_FORCE_OVERWRITE": "Force Overwrite",

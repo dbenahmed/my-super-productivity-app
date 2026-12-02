@@ -35,6 +35,30 @@ export const LoopbackOAuth = registerPlugin<LoopbackOAuthPluginInterface>(
   },
 );
 
+const waitForForeground = (maxWaitMs: number = 2500): Promise<void> => {
+  if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      // Brief settle so Android restores foreground DNS/network before token POST
+      window.setTimeout(resolve, 150);
+    };
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') {
+        finish();
+      }
+    };
+    const timer = window.setTimeout(finish, maxWaitMs);
+    document.addEventListener('visibilitychange', onVisibility);
+  });
+};
+
 export const openAndroidLoopbackOAuth = async (args: {
   authUrl: string;
   expectedState: string;
@@ -62,7 +86,7 @@ export const openAndroidLoopbackOAuth = async (args: {
       if (settled) return;
       settled = true;
       cleanup();
-      resolve(code);
+      void waitForForeground().then(() => resolve(code));
     };
 
     const finishReject = (err: Error): void => {
