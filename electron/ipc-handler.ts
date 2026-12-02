@@ -5,6 +5,7 @@ import {
   initAppDataIpc,
   initGlobalShortcutsIpc,
   initJiraIpc,
+  initObsidianVaultIpc,
   initSystemIpc,
 } from './ipc-handlers';
 import { initClipboardImageHandlers } from './clipboard-image-handler';
@@ -24,6 +25,7 @@ export const initIpcInterfaces = (): void => {
   initAppControlIpc();
   initSystemIpc();
   initJiraIpc();
+  initObsidianVaultIpc();
   initGlobalShortcutsIpc();
   initClipboardImageHandlers();
   initLocalRestApi();

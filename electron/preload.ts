@@ -27,6 +27,11 @@ import {
 } from './shared-with-frontend/preload-api';
 import { createOneShotApiConsumer } from './shared-with-frontend/one-shot-api-consumer';
 import { CertTrustElectronApi } from './shared-with-frontend/cert-trust-hosts';
+import {
+  ObsidianFileReadResult,
+  ObsidianFileWriteResult,
+  ObsidianVaultEntry,
+} from './shared-with-frontend/obsidian-vault.model';
 
 let pluginNodeExecutionApiConsumed = false;
 
@@ -132,6 +137,27 @@ const ea: ElectronAPI = {
     >,
   imageCacheGetDataUrl: (id: string) =>
     _invoke('IMAGE_CACHE_GET_DATA_URL', id) as Promise<string | null>,
+
+  obsidianPickVault: () => _invoke('OBSIDIAN_PICK_VAULT') as Promise<string | null>,
+  obsidianListFiles: (vaultPath: string) =>
+    _invoke('OBSIDIAN_LIST_FILES', vaultPath) as Promise<ObsidianVaultEntry[]>,
+  obsidianReadFile: (vaultPath: string, relativePath: string) =>
+    _invoke(
+      'OBSIDIAN_READ_FILE',
+      vaultPath,
+      relativePath,
+    ) as Promise<ObsidianFileReadResult>,
+  obsidianWriteFile: (vaultPath: string, relativePath: string, content: string) =>
+    _invoke(
+      'OBSIDIAN_WRITE_FILE',
+      vaultPath,
+      relativePath,
+      content,
+    ) as Promise<ObsidianFileWriteResult>,
+  obsidianOpenInApp: (vaultPath: string, relativePath: string) =>
+    _invoke('OBSIDIAN_OPEN_IN_APP', vaultPath, relativePath) as Promise<void>,
+  obsidianRevealInExplorer: (vaultPath: string, relativePath: string) =>
+    _invoke('OBSIDIAN_REVEAL_IN_EXPLORER', vaultPath, relativePath) as Promise<void>,
   // STANDARD
   // --------
   setZoomFactor: (zoomFactor: number) => {

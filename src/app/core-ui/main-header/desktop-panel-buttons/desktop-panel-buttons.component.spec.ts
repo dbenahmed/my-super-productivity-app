@@ -48,13 +48,9 @@ describe('DesktopPanelButtonsComponent', () => {
 
   const cases: Array<[string, Partial<AppFeaturesConfig>, string[]]> = [
     [
-      'all three enabled',
+      'all enabled',
       {},
-      [
-        'e2e-toggle-schedule-day-panel',
-        'e2e-toggle-issue-provider-panel',
-        'e2e-toggle-notes-btn',
-      ],
+      ['e2e-toggle-schedule-day-panel', 'e2e-toggle-issue-provider-panel'],
     ],
     ['none enabled', NONE, []],
     [
@@ -67,11 +63,11 @@ describe('DesktopPanelButtonsComponent', () => {
       { ...NONE, isIssuesPanelEnabled: true },
       ['e2e-toggle-issue-provider-panel'],
     ],
-    ['only notes', { ...NONE, isProjectNotesEnabled: true }, ['e2e-toggle-notes-btn']],
+    ['only notes (moved to Notes page)', { ...NONE, isProjectNotesEnabled: true }, []],
     [
       'schedule and notes',
       { isIssuesPanelEnabled: false },
-      ['e2e-toggle-schedule-day-panel', 'e2e-toggle-notes-btn'],
+      ['e2e-toggle-schedule-day-panel'],
     ],
   ];
 

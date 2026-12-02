@@ -1,0 +1,1292 @@
+<div class="notes-workspace">
+  <!-- Left Pane: App Notes Explorer -->
+  @if (isLeftSidebarOpen()) {
+    <aside
+      class="notes-sidebar"
+      [style.width.px]="leftSidebarWidth()"
+      [attr.aria-label]="T.F.NOTES_PAGE.TITLE | translate"
+    >
+      <div class="pane-header">
+        <h1 class="pane-title">{{ T.F.NOTES_PAGE.TITLE | translate }}</h1>
+        <button
+          type="button"
+          class="primary-icon-btn focus-ring"
+          (click)="createNewNote()"
+          [matTooltip]="T.F.NOTES_PAGE.NEW_NOTE | translate"
+          [attr.aria-label]="T.F.NOTES_PAGE.NEW_NOTE | translate"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
+      </div>
+
+      <div class="pane-search">
+        <mat-icon
+          class="pane-search-icon"
+          aria-hidden="true"
+        >
+          search
+        </mat-icon>
+        <input
+          type="text"
+          class="pane-search-input"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          [placeholder]="T.F.NOTES_PAGE.SEARCH_PLACEHOLDER | translate"
+          [attr.aria-label]="T.F.NOTES_PAGE.SEARCH_PLACEHOLDER | translate"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="searchQuery.set('')"
+            [attr.aria-label]="T.G.CLOSE | translate"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </div>
+
+      <div
+        class="filter-pills"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="filter-pill"
+          [class.is-active]="activeFilter() === 'all'"
+          [attr.aria-selected]="activeFilter() === 'all'"
+          (click)="activeFilter.set('all')"
+        >
+          {{ T.F.NOTES_PAGE.FILTER_ALL | translate }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="filter-pill"
+          [class.is-active]="activeFilter() === 'pinned'"
+          [attr.aria-selected]="activeFilter() === 'pinned'"
+          (click)="activeFilter.set('pinned')"
+        >
+          {{ T.F.NOTES_PAGE.FILTER_PINNED | translate }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="filter-pill"
+          [class.is-active]="activeFilter() === 'global'"
+          [attr.aria-selected]="activeFilter() === 'global'"
+          (click)="activeFilter.set('global')"
+        >
+          {{ T.F.NOTES_PAGE.FILTER_GLOBAL | translate }}
+        </button>
+      </div>
+
+      <div class="list-controls">
+        <select
+          class="mini-select"
+          [value]="projectFilterId()"
+          (change)="projectFilterId.set($any($event.target).value)"
+          [attr.aria-label]="T.F.NOTES_PAGE.PROJECT_LABEL | translate"
+        >
+          <option value="">{{ T.F.NOTES_PAGE.ALL_PROJECTS | translate }}</option>
+          @for (project of projects(); track project.id) {
+            <option [value]="project.id">{{ project.title }}</option>
+          }
+        </select>
+
+        <select
+          class="mini-select"
+          [value]="sortMode()"
+          (change)="sortMode.set($any($event.target).value)"
+          [attr.aria-label]="T.F.NOTES_PAGE.SORT_LABEL | translate"
+        >
+          <option value="modified">{{ T.F.NOTES_PAGE.SORT_MODIFIED | translate }}</option>
+          <option value="created">{{ T.F.NOTES_PAGE.SORT_CREATED | translate }}</option>
+          <option value="title">{{ T.F.NOTES_PAGE.SORT_TITLE | translate }}</option>
+        </select>
+      </div>
+
+      <div class="notes-list">
+        @if (filteredNotes().length === 0) {
+          <div class="empty-list">
+            <p>{{ T.F.NOTES_PAGE.EMPTY_LIST | translate }}</p>
+            <button
+              type="button"
+              class="action-btn focus-ring"
+              (click)="createNewNote()"
+            >
+              <mat-icon>add</mat-icon>
+              <span>{{ T.F.NOTES_PAGE.NEW_NOTE | translate }}</span>
+            </button>
+          </div>
+        } @else {
+          @for (note of filteredNotes(); track note.id) {
+            <button
+              type="button"
+              class="note-list-item focus-ring"
+              [class.is-active]="!activeObsidianPath() && selectedNoteId() === note.id"
+              [style.border-inline-start-color]="note.backgroundColor || null"
+              (click)="selectAppNote(note)"
+              (contextmenu)="openAppNoteContextMenu($event, note)"
+            >
+              <div class="note-item-top">
+                <span class="note-item-title">{{ getNoteTitle(note) }}</span>
+                <span class="note-item-icons">
+                  @if (note.isLock) {
+                    <mat-icon
+                      class="meta-indicator"
+                      aria-hidden="true"
+                    >
+                      lock
+                    </mat-icon>
+                  }
+                  @if (note.isPinnedToToday) {
+                    <mat-icon
+                      class="pin-indicator"
+                      aria-hidden="true"
+                    >
+                      push_pin
+                    </mat-icon>
+                  }
+                </span>
+              </div>
+              @if (getNoteSnippet(note); as snippet) {
+                <span class="note-item-snippet">{{ snippet }}</span>
+              }
+              @if (getProjectTitle(note.projectId); as projectTitle) {
+                <span class="note-item-project">{{ projectTitle }}</span>
+              }
+            </button>
+          }
+        }
+      </div>
+    </aside>
+
+    <div
+      class="pane-resizer"
+      (pointerdown)="startPaneResize('left', $event)"
+    ></div>
+  }
+
+  <!-- Center Pane: Full-Space Markdown Workspace -->
+  <section class="editor-workspace">
+    @if (activeObsidianPath(); as obsPath) {
+      <header class="workspace-toolbar">
+        <div class="toolbar-group toolbar-file-meta">
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="!isLeftSidebarOpen()"
+            (click)="toggleLeftSidebar()"
+            [matTooltip]="T.F.NOTES_PAGE.TOGGLE_LEFT_SIDEBAR | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.TOGGLE_LEFT_SIDEBAR | translate"
+          >
+            <mat-icon>{{ isLeftSidebarOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+          </button>
+          <mat-icon
+            class="obsidian-badge-icon"
+            aria-hidden="true"
+          >
+            description
+          </mat-icon>
+          <span
+            class="file-path-label"
+            [title]="obsPath"
+          >
+            {{ obsPath }}
+          </span>
+          <span
+            class="mode-badge"
+            [class.is-editing]="isObsidianEditing()"
+          >
+            {{
+              (isObsidianEditing()
+                ? T.F.NOTES_PAGE.OBSIDIAN.EDITING_BADGE
+                : T.F.NOTES_PAGE.OBSIDIAN.READ_ONLY_BADGE
+              ) | translate
+            }}
+          </span>
+        </div>
+
+        <div class="toolbar-group">
+          @if (isObsidianEditing()) {
+            <button
+              type="button"
+              class="action-btn is-primary focus-ring"
+              [disabled]="!isObsidianDirty() || isObsidianSaving()"
+              (click)="saveObsidianFile()"
+            >
+              <mat-icon>save</mat-icon>
+              <span>{{ T.G.SAVE | translate }}</span>
+            </button>
+            <button
+              type="button"
+              class="action-btn focus-ring"
+              (click)="toggleObsidianEditMode()"
+            >
+              <span>{{ T.G.CANCEL | translate }}</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="action-btn focus-ring"
+              (click)="toggleObsidianEditMode()"
+            >
+              <mat-icon>edit</mat-icon>
+              <span>{{ T.F.NOTES_PAGE.OBSIDIAN.EDIT_MODE | translate }}</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="isOutlineOpen()"
+            (click)="toggleOutline()"
+            [matTooltip]="T.F.NOTES_PAGE.OUTLINE | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.OUTLINE | translate"
+          >
+            <mat-icon>toc</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            (click)="obsidianVault.openInObsidian(obsPath)"
+            [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.OPEN_IN_OBSIDIAN | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.OPEN_IN_OBSIDIAN | translate"
+          >
+            <mat-icon>open_in_new</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            (click)="createTaskFromNote()"
+            [matTooltip]="T.F.NOTES_PAGE.CREATE_TASK | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.CREATE_TASK | translate"
+          >
+            <mat-icon>add_task</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            (click)="copyMarkdown()"
+            [matTooltip]="T.F.NOTES_PAGE.COPY_MARKDOWN | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.COPY_MARKDOWN | translate"
+          >
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="isObsidianPanelOpen()"
+            (click)="toggleObsidianPanel()"
+            [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.TOGGLE_PANEL | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.TOGGLE_PANEL | translate"
+          >
+            <mat-icon>dock_to_left</mat-icon>
+          </button>
+        </div>
+      </header>
+
+      @if (
+        !isObsidianEditing() &&
+        (obsidianFrontmatter().tags.length > 0 ||
+          obsidianFrontmatter().aliases.length > 0)
+      ) {
+        <div class="frontmatter-bar">
+          @for (tag of obsidianFrontmatter().tags; track tag) {
+            <span class="frontmatter-chip is-tag">#{{ tag }}</span>
+          }
+          @for (alias of obsidianFrontmatter().aliases; track alias) {
+            <span class="frontmatter-chip">{{ alias }}</span>
+          }
+        </div>
+      }
+
+      @if (isObsidianLoadingFile()) {
+        <div class="empty-workspace">{{ T.G.LOADING | translate }}</div>
+      } @else if (isObsidianEditing()) {
+        <div class="format-bar">
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(1)"
+            title="H1"
+          >
+            H1
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(2)"
+            title="H2"
+          >
+            H2
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(3)"
+            title="H3"
+          >
+            H3
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyBold()"
+            title="Bold (Ctrl+B)"
+          >
+            <mat-icon>format_bold</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyItalic()"
+            title="Italic (Ctrl+I)"
+          >
+            <mat-icon>format_italic</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyStrikethrough()"
+            title="Strikethrough (Ctrl+Shift+S)"
+          >
+            <mat-icon>strikethrough_s</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyBulletList()"
+            title="Bullet list"
+          >
+            <mat-icon>format_list_bulleted</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyNumberedList()"
+            title="Numbered list"
+          >
+            <mat-icon>format_list_numbered</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyTaskList()"
+            title="Checklist"
+          >
+            <mat-icon>checklist</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyQuote()"
+            title="Blockquote"
+          >
+            <mat-icon>format_quote</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyInlineCode()"
+            title="Inline code"
+          >
+            <mat-icon>code</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyCodeBlock()"
+            title="Code block"
+          >
+            <mat-icon>integration_instructions</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertLink()"
+            title="Link (Ctrl+K)"
+          >
+            <mat-icon>link</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertImage()"
+            title="Image"
+          >
+            <mat-icon>image</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertTable()"
+            title="Table"
+          >
+            <mat-icon>table_chart</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertDivider()"
+            title="Horizontal rule"
+          >
+            <mat-icon>horizontal_rule</mat-icon>
+          </button>
+        </div>
+
+        <div class="editor-panes is-split">
+          <textarea
+            #editorTextarea
+            class="markdown-textarea"
+            [value]="obsidianContent()"
+            (input)="onDraftInput($any($event.target).value)"
+            (keydown)="onEditorKeyDown($event)"
+            spellcheck="true"
+          ></textarea>
+          <div
+            #previewContainer
+            class="markdown-preview"
+            (click)="onPreviewClick($event)"
+          >
+            <markdown
+              class="markdown"
+              [data]="renderedPreviewContent()"
+            ></markdown>
+          </div>
+          @if (isOutlineOpen()) {
+            <aside class="outline-pane">
+              <div class="outline-title">{{ T.F.NOTES_PAGE.OUTLINE | translate }}</div>
+              @if (outlineHeadings().length === 0) {
+                <div class="outline-empty">
+                  {{ T.F.NOTES_PAGE.NO_HEADINGS | translate }}
+                </div>
+              } @else {
+                @for (h of outlineHeadings(); track h.lineIndex) {
+                  <button
+                    type="button"
+                    class="outline-item"
+                    [style.padding-inline-start]="
+                      'calc(var(--s) + ' + (h.level - 1) + ' * var(--s))'
+                    "
+                    (click)="jumpToOutlineHeading(h)"
+                  >
+                    {{ h.text }}
+                  </button>
+                }
+              }
+            </aside>
+          }
+        </div>
+      } @else {
+        <div class="editor-panes is-preview">
+          <div
+            #previewContainer
+            class="markdown-preview"
+            (click)="onPreviewClick($event)"
+          >
+            <markdown
+              class="markdown"
+              [data]="renderedPreviewContent()"
+            ></markdown>
+          </div>
+          @if (isOutlineOpen()) {
+            <aside class="outline-pane">
+              <div class="outline-title">{{ T.F.NOTES_PAGE.OUTLINE | translate }}</div>
+              @if (outlineHeadings().length === 0) {
+                <div class="outline-empty">
+                  {{ T.F.NOTES_PAGE.NO_HEADINGS | translate }}
+                </div>
+              } @else {
+                @for (h of outlineHeadings(); track h.lineIndex) {
+                  <button
+                    type="button"
+                    class="outline-item"
+                    [style.padding-inline-start]="
+                      'calc(var(--s) + ' + (h.level - 1) + ' * var(--s))'
+                    "
+                    (click)="jumpToOutlineHeading(h)"
+                  >
+                    {{ h.text }}
+                  </button>
+                }
+              }
+            </aside>
+          }
+        </div>
+      }
+
+      <footer class="workspace-status">
+        <span>{{ wordCount() }} {{ T.F.NOTES_PAGE.WORDS | translate }}</span>
+        <span>{{ charCount() }} {{ T.F.NOTES_PAGE.CHARS | translate }}</span>
+      </footer>
+    } @else if (selectedNote(); as note) {
+      <header class="workspace-toolbar">
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="!isLeftSidebarOpen()"
+            (click)="toggleLeftSidebar()"
+            [matTooltip]="T.F.NOTES_PAGE.TOGGLE_LEFT_SIDEBAR | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.TOGGLE_LEFT_SIDEBAR | translate"
+          >
+            <mat-icon>{{ isLeftSidebarOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+          </button>
+
+          <div class="mode-switcher">
+            <button
+              type="button"
+              class="mode-btn"
+              [class.is-active]="viewMode() === 'edit'"
+              [disabled]="isSelectedNoteLocked()"
+              (click)="viewMode.set('edit')"
+            >
+              {{ T.F.NOTES_PAGE.MODE_EDIT | translate }}
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              [class.is-active]="viewMode() === 'split'"
+              [disabled]="isSelectedNoteLocked()"
+              (click)="viewMode.set('split')"
+            >
+              {{ T.F.NOTES_PAGE.MODE_SPLIT | translate }}
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              [class.is-active]="viewMode() === 'preview' || isSelectedNoteLocked()"
+              (click)="viewMode.set('preview')"
+            >
+              {{ T.F.NOTES_PAGE.MODE_PREVIEW | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="isOutlineOpen()"
+            (click)="toggleOutline()"
+            [matTooltip]="T.F.NOTES_PAGE.OUTLINE | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.OUTLINE | translate"
+          >
+            <mat-icon>toc</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="note.isLock"
+            (click)="toggleLock(note)"
+            [matTooltip]="T.F.NOTES_PAGE.LOCK_TOGGLE | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.LOCK_TOGGLE | translate"
+          >
+            <mat-icon>{{ note.isLock ? 'lock' : 'lock_open' }}</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            [class.is-active]="note.isPinnedToToday"
+            (click)="togglePin(note)"
+            [matTooltip]="T.F.NOTES_PAGE.PIN_TOGGLE | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.PIN_TOGGLE | translate"
+          >
+            <mat-icon>push_pin</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            (click)="createTaskFromNote()"
+            [matTooltip]="T.F.NOTES_PAGE.CREATE_TASK | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.CREATE_TASK | translate"
+          >
+            <mat-icon>add_task</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring"
+            (click)="copyMarkdown()"
+            [matTooltip]="T.F.NOTES_PAGE.COPY_MARKDOWN | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.COPY_MARKDOWN | translate"
+          >
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-btn focus-ring is-danger"
+            (click)="deleteSelectedNote(note)"
+            [matTooltip]="T.G.DELETE | translate"
+            [attr.aria-label]="T.G.DELETE | translate"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+          @if (obsidianVault.isSupported) {
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              [class.is-active]="isObsidianPanelOpen()"
+              (click)="toggleObsidianPanel()"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.TOGGLE_PANEL | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.TOGGLE_PANEL | translate"
+            >
+              <mat-icon>dock_to_left</mat-icon>
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (!isSelectedNoteLocked() && viewMode() !== 'preview') {
+        <div class="format-bar">
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(1)"
+            title="H1"
+          >
+            H1
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(2)"
+            title="H2"
+          >
+            H2
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyHeading(3)"
+            title="H3"
+          >
+            H3
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyBold()"
+            title="Bold (Ctrl+B)"
+          >
+            <mat-icon>format_bold</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyItalic()"
+            title="Italic (Ctrl+I)"
+          >
+            <mat-icon>format_italic</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyStrikethrough()"
+            title="Strikethrough (Ctrl+Shift+S)"
+          >
+            <mat-icon>strikethrough_s</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyBulletList()"
+            title="Bullet list"
+          >
+            <mat-icon>format_list_bulleted</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyNumberedList()"
+            title="Numbered list"
+          >
+            <mat-icon>format_list_numbered</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyTaskList()"
+            title="Checklist"
+          >
+            <mat-icon>checklist</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyQuote()"
+            title="Blockquote"
+          >
+            <mat-icon>format_quote</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyInlineCode()"
+            title="Inline code"
+          >
+            <mat-icon>code</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="applyCodeBlock()"
+            title="Code block"
+          >
+            <mat-icon>integration_instructions</mat-icon>
+          </button>
+          <span class="format-divider"></span>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertLink()"
+            title="Link (Ctrl+K)"
+          >
+            <mat-icon>link</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertImage()"
+            title="Image"
+          >
+            <mat-icon>image</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertTable()"
+            title="Table"
+          >
+            <mat-icon>table_chart</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="format-btn"
+            (mousedown)="$event.preventDefault()"
+            (click)="insertDivider()"
+            title="Horizontal rule"
+          >
+            <mat-icon>horizontal_rule</mat-icon>
+          </button>
+        </div>
+      }
+
+      <div
+        class="editor-panes"
+        [class.is-edit]="!isSelectedNoteLocked() && viewMode() === 'edit'"
+        [class.is-split]="!isSelectedNoteLocked() && viewMode() === 'split'"
+        [class.is-preview]="isSelectedNoteLocked() || viewMode() === 'preview'"
+      >
+        @if (!isSelectedNoteLocked() && viewMode() !== 'preview') {
+          <textarea
+            #editorTextarea
+            class="markdown-textarea"
+            [value]="draftContent()"
+            (input)="onDraftInput($any($event.target).value)"
+            (keydown)="onEditorKeyDown($event)"
+            [placeholder]="T.F.NOTES_PAGE.EDITOR_PLACEHOLDER | translate"
+            spellcheck="true"
+          ></textarea>
+        }
+        @if (isSelectedNoteLocked() || viewMode() !== 'edit') {
+          <div
+            #previewContainer
+            class="markdown-preview"
+            (click)="onPreviewClick($event)"
+          >
+            <markdown
+              class="markdown"
+              [data]="renderedPreviewContent()"
+            ></markdown>
+          </div>
+        }
+        @if (isOutlineOpen()) {
+          <aside class="outline-pane">
+            <div class="outline-title">{{ T.F.NOTES_PAGE.OUTLINE | translate }}</div>
+            @if (outlineHeadings().length === 0) {
+              <div class="outline-empty">
+                {{ T.F.NOTES_PAGE.NO_HEADINGS | translate }}
+              </div>
+            } @else {
+              @for (h of outlineHeadings(); track h.lineIndex) {
+                <button
+                  type="button"
+                  class="outline-item"
+                  [style.padding-inline-start]="
+                    'calc(var(--s) + ' + (h.level - 1) + ' * var(--s))'
+                  "
+                  (click)="jumpToOutlineHeading(h)"
+                >
+                  {{ h.text }}
+                </button>
+              }
+            }
+          </aside>
+        }
+      </div>
+
+      <footer class="workspace-status">
+        <label class="project-select-wrap">
+          <span>{{ T.F.NOTES_PAGE.PROJECT_LABEL | translate }}:</span>
+          <select
+            class="project-select"
+            [value]="note.projectId || ''"
+            (change)="onProjectChange(note, $any($event.target).value)"
+          >
+            <option value="">{{ T.F.NOTES_PAGE.FILTER_GLOBAL | translate }}</option>
+            @for (project of projects(); track project.id) {
+              <option [value]="project.id">{{ project.title }}</option>
+            }
+          </select>
+        </label>
+        <div class="status-counts">
+          <span>{{ wordCount() }} {{ T.F.NOTES_PAGE.WORDS | translate }}</span>
+          <span>{{ charCount() }} {{ T.F.NOTES_PAGE.CHARS | translate }}</span>
+        </div>
+      </footer>
+    } @else {
+      <div class="empty-workspace">
+        <mat-icon
+          class="empty-icon"
+          aria-hidden="true"
+        >
+          description
+        </mat-icon>
+        <p>{{ T.F.NOTES_PAGE.SELECT_OR_CREATE | translate }}</p>
+        <div class="empty-actions">
+          <button
+            type="button"
+            class="action-btn is-primary focus-ring"
+            (click)="createNewNote()"
+          >
+            <mat-icon>add</mat-icon>
+            <span>{{ T.F.NOTES_PAGE.NEW_NOTE | translate }}</span>
+          </button>
+          @if (!isLeftSidebarOpen()) {
+            <button
+              type="button"
+              class="action-btn focus-ring"
+              (click)="toggleLeftSidebar()"
+            >
+              <mat-icon>menu</mat-icon>
+              <span>{{ T.F.NOTES_PAGE.TITLE | translate }}</span>
+            </button>
+          }
+          @if (obsidianVault.isSupported && !isObsidianPanelOpen()) {
+            <button
+              type="button"
+              class="action-btn focus-ring"
+              (click)="toggleObsidianPanel()"
+            >
+              <mat-icon>folder_open</mat-icon>
+              <span>{{ T.F.NOTES_PAGE.OBSIDIAN.TITLE | translate }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Right Pane: Obsidian Vault File Navigator (Electron) -->
+  @if (obsidianVault.isSupported && isObsidianPanelOpen()) {
+    <div
+      class="pane-resizer"
+      (pointerdown)="startPaneResize('right', $event)"
+    ></div>
+
+    <aside
+      class="obsidian-sidebar"
+      [style.width.px]="rightSidebarWidth()"
+      [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.TITLE | translate"
+    >
+      <div class="pane-header">
+        <div class="obsidian-title-wrap">
+          <h2 class="pane-title">{{ T.F.NOTES_PAGE.OBSIDIAN.TITLE | translate }}</h2>
+          @if (vaultName()) {
+            <span
+              class="vault-name"
+              [title]="obsidianVault.vaultPath() || ''"
+            >
+              {{ vaultName() }}
+            </span>
+          }
+        </div>
+        <div class="pane-header-actions">
+          @if (obsidianVault.vaultPath()) {
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              (click)="expandAllFolders()"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.EXPAND_ALL | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.EXPAND_ALL | translate"
+            >
+              <mat-icon>unfold_more</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              (click)="collapseAllFolders()"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.COLLAPSE_ALL | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.COLLAPSE_ALL | translate"
+            >
+              <mat-icon>unfold_less</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              (click)="obsidianVault.refresh()"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.REFRESH | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.REFRESH | translate"
+            >
+              <mat-icon>refresh</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              (click)="obsidianVault.pickVault()"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.CHANGE_VAULT | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.CHANGE_VAULT | translate"
+            >
+              <mat-icon>folder_open</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="icon-btn focus-ring"
+              (click)="obsidianVault.clearVault(); activeObsidianPath.set(null)"
+              [matTooltip]="T.F.NOTES_PAGE.OBSIDIAN.DISCONNECT | translate"
+              [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.DISCONNECT | translate"
+            >
+              <mat-icon>link_off</mat-icon>
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (obsidianVault.error(); as err) {
+        <div class="vault-error">{{ err }}</div>
+      }
+
+      @if (!obsidianVault.vaultPath()) {
+        <div class="empty-list">
+          <p>{{ T.F.NOTES_PAGE.OBSIDIAN.EMPTY_HINT | translate }}</p>
+          <button
+            type="button"
+            class="action-btn is-primary focus-ring"
+            (click)="obsidianVault.pickVault()"
+          >
+            <mat-icon>folder_open</mat-icon>
+            <span>{{ T.F.NOTES_PAGE.OBSIDIAN.PICK_VAULT | translate }}</span>
+          </button>
+        </div>
+      } @else {
+        <div class="pane-search">
+          <mat-icon
+            class="pane-search-icon"
+            aria-hidden="true"
+          >
+            search
+          </mat-icon>
+          <input
+            type="text"
+            class="pane-search-input"
+            [value]="obsidianSearchQuery()"
+            (input)="obsidianSearchQuery.set($any($event.target).value)"
+            [placeholder]="T.F.NOTES_PAGE.OBSIDIAN.SEARCH_PLACEHOLDER | translate"
+            [attr.aria-label]="T.F.NOTES_PAGE.OBSIDIAN.SEARCH_PLACEHOLDER | translate"
+          />
+          @if (obsidianSearchQuery()) {
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="obsidianSearchQuery.set('')"
+              [attr.aria-label]="T.G.CLOSE | translate"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </div>
+
+        @if (!obsidianSearchQuery().trim() && obsidianVault.recentFiles().length > 0) {
+          <div class="recent-section">
+            <div class="section-label">
+              {{ T.F.NOTES_PAGE.OBSIDIAN.RECENT | translate }}
+            </div>
+            @for (recentPath of obsidianVault.recentFiles(); track recentPath) {
+              <button
+                type="button"
+                class="vault-row is-file focus-ring"
+                [class.is-active]="activeObsidianPath() === recentPath"
+                [title]="recentPath"
+                (click)="openObsidianFile(recentPath)"
+              >
+                <mat-icon
+                  class="vault-row-icon"
+                  aria-hidden="true"
+                >
+                  history
+                </mat-icon>
+                <span class="vault-row-name">{{ getFileDisplayName(recentPath) }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (obsidianVault.isLoading()) {
+          <div class="empty-list">{{ T.G.LOADING | translate }}</div>
+        } @else if (flatVaultRows().length === 0) {
+          <div class="empty-list">
+            {{ T.F.NOTES_PAGE.OBSIDIAN.NO_FILES | translate }}
+          </div>
+        } @else {
+          <div class="vault-tree">
+            @for (row of flatVaultRows(); track row.entry.relativePath) {
+              @if (row.entry.isDirectory) {
+                <button
+                  type="button"
+                  class="vault-row is-folder focus-ring"
+                  [style.padding-inline-start]="
+                    'calc(var(--s) + ' + row.depth + ' * var(--s2))'
+                  "
+                  (click)="toggleFolder(row.entry.relativePath)"
+                >
+                  <mat-icon
+                    class="vault-row-icon"
+                    aria-hidden="true"
+                  >
+                    {{ row.isExpanded ? 'expand_more' : 'chevron_right' }}
+                  </mat-icon>
+                  <mat-icon
+                    class="vault-row-icon"
+                    aria-hidden="true"
+                  >
+                    {{ row.isExpanded ? 'folder_open' : 'folder' }}
+                  </mat-icon>
+                  <span class="vault-row-name">{{ row.entry.name }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="vault-row is-file focus-ring"
+                  [class.is-active]="activeObsidianPath() === row.entry.relativePath"
+                  [style.padding-inline-start]="
+                    'calc(var(--s2) + ' + row.depth + ' * var(--s2))'
+                  "
+                  [title]="row.entry.relativePath"
+                  (click)="openObsidianFile(row.entry.relativePath)"
+                  (contextmenu)="openObsidianContextMenu($event, row.entry)"
+                >
+                  <mat-icon
+                    class="vault-row-icon"
+                    aria-hidden="true"
+                  >
+                    description
+                  </mat-icon>
+                  <span class="vault-row-name">{{ row.entry.name }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+      }
+    </aside>
+  }
+</div>
+
+<!-- Hidden cursor-positioned context menu triggers -->
+<div
+  class="context-menu-anchor"
+  [style.left.px]="contextMenuPos().x"
+  [style.top.px]="contextMenuPos().y"
+  #appNoteMenuTrigger="matMenuTrigger"
+  [matMenuTriggerFor]="appNoteMenu"
+></div>
+
+<div
+  class="context-menu-anchor"
+  [style.left.px]="contextMenuPos().x"
+  [style.top.px]="contextMenuPos().y"
+  #obsidianMenuTrigger="matMenuTrigger"
+  [matMenuTriggerFor]="obsidianFileMenu"
+></div>
+
+<mat-menu #appNoteMenu="matMenu">
+  <ng-template matMenuContent>
+    @if (contextNote(); as note) {
+      <button
+        mat-menu-item
+        (click)="togglePin(note)"
+      >
+        <mat-icon>push_pin</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.PIN_TOGGLE | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="duplicateNote(note)"
+      >
+        <mat-icon>content_copy</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.DUPLICATE | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        [matMenuTriggerFor]="moveProjectSubmenu"
+      >
+        <mat-icon>drive_file_move</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.MOVE_TO_PROJECT | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="toggleLock(note)"
+      >
+        <mat-icon>{{ note.isLock ? 'lock_open' : 'lock' }}</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.LOCK_TOGGLE | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="createTaskFromNote(note)"
+      >
+        <mat-icon>add_task</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.CREATE_TASK | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="copyMarkdown(note.content)"
+      >
+        <mat-icon>markdown</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.COPY_MARKDOWN | translate }}</span>
+      </button>
+      <div
+        class="color-swatch-row"
+        (click)="$event.stopPropagation()"
+      >
+        @for (color of accentColors; track color ?? 'none') {
+          <button
+            type="button"
+            class="color-swatch"
+            [class.is-active]="(note.backgroundColor ?? null) === color"
+            [style.background]="color || 'transparent'"
+            [title]="color || 'None'"
+            (click)="setNoteColor(note, color)"
+          ></button>
+        }
+      </div>
+      <button
+        mat-menu-item
+        (click)="deleteSelectedNote(note)"
+      >
+        <mat-icon>delete_outline</mat-icon>
+        <span>{{ T.G.DELETE | translate }}</span>
+      </button>
+    }
+  </ng-template>
+</mat-menu>
+
+<mat-menu #moveProjectSubmenu="matMenu">
+  <ng-template matMenuContent>
+    @if (contextNote(); as note) {
+      <button
+        mat-menu-item
+        (click)="onProjectChange(note, '')"
+      >
+        <span>{{ T.F.NOTES_PAGE.FILTER_GLOBAL | translate }}</span>
+      </button>
+      @for (project of projects(); track project.id) {
+        <button
+          mat-menu-item
+          (click)="onProjectChange(note, project.id)"
+        >
+          <span>{{ project.title }}</span>
+        </button>
+      }
+    }
+  </ng-template>
+</mat-menu>
+
+<mat-menu #obsidianFileMenu="matMenu">
+  <ng-template matMenuContent>
+    @if (contextObsidianEntry(); as entry) {
+      <button
+        mat-menu-item
+        (click)="openObsidianFile(entry.relativePath, false)"
+      >
+        <mat-icon>visibility</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.OBSIDIAN.OPEN_PREVIEW | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="openObsidianFile(entry.relativePath, true)"
+      >
+        <mat-icon>edit</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.OBSIDIAN.OPEN_EDIT | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="obsidianVault.openInObsidian(entry.relativePath)"
+      >
+        <mat-icon>open_in_new</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.OBSIDIAN.OPEN_IN_OBSIDIAN | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="copyObsidianWikilink(entry)"
+      >
+        <mat-icon>link</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.OBSIDIAN.COPY_WIKILINK | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="obsidianVault.revealInExplorer(entry.relativePath)"
+      >
+        <mat-icon>folder_open</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.OBSIDIAN.REVEAL_IN_EXPLORER | translate }}</span>
+      </button>
+      <button
+        mat-menu-item
+        (click)="createTaskFromObsidianEntry(entry)"
+      >
+        <mat-icon>add_task</mat-icon>
+        <span>{{ T.F.NOTES_PAGE.CREATE_TASK | translate }}</span>
+      </button>
+    }
+  </ng-template>
+</mat-menu>

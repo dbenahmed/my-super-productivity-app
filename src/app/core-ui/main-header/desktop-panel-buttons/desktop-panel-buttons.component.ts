@@ -44,20 +44,6 @@ import { GlobalConfigService } from '../../../features/config/global-config.serv
         <mat-icon>webhook</mat-icon>
       </button>
     }
-
-    @if (isProjectNotesEnabled()) {
-      <button
-        class="panel-btn e2e-toggle-notes-btn"
-        [class.isActive]="isShowNotes()"
-        (click)="layoutService.toggleNotes()"
-        mat-icon-button
-        matTooltip="{{ T.MH.TOGGLE_SHOW_NOTES | translate }} {{
-          kb()?.openProjectNotes ? '[' + kb()?.openProjectNotes + ']' : ''
-        }}"
-      >
-        <mat-icon>comment</mat-icon>
-      </button>
-    }
   `,
   styles: [
     `
