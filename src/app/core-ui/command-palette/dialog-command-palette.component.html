@@ -2,26 +2,49 @@
   class="command-palette"
   (keydown)="onKeyDown($event)"
 >
-  <div
-    class="tabs-bar"
-    role="tablist"
-  >
-    @for (cat of categories; track cat) {
+  @if (mode().type === 'root') {
+    <div
+      class="tabs-bar"
+      role="tablist"
+    >
+      @for (cat of categories; track cat) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [class.is-active]="activeCategory() === cat"
+          [attr.aria-selected]="activeCategory() === cat"
+          (click)="selectCategory(cat)"
+        >
+          <span>{{ categoryLabelKey[cat] | translate }}</span>
+          @if (query().trim()) {
+            <span class="tab-count">{{ categoryCounts()[cat] }}</span>
+          }
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="breadcrumb-bar">
       <button
         type="button"
-        role="tab"
-        class="tab-btn"
-        [class.is-active]="activeCategory() === cat"
-        [attr.aria-selected]="activeCategory() === cat"
-        (click)="selectCategory(cat)"
+        class="back-btn"
+        [attr.aria-label]="T.CP.HINTS.BACK | translate"
+        (click)="goBack()"
       >
-        <span>{{ categoryLabelKey[cat] | translate }}</span>
-        @if (query().trim()) {
-          <span class="tab-count">{{ categoryCounts()[cat] }}</span>
-        }
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>
       </button>
-    }
-  </div>
+      <span class="breadcrumb-task">{{ focusedTask()?.title }}</span>
+      @if (subModeLabelKey(); as subLabel) {
+        <mat-icon
+          class="breadcrumb-sep"
+          aria-hidden="true"
+        >
+          chevron_right
+        </mat-icon>
+        <span class="breadcrumb-sub">{{ subLabel | translate }}</span>
+      }
+    </div>
+  }
 
   <div class="search-row">
     <mat-icon
@@ -36,8 +59,8 @@
       class="search-input"
       [value]="query()"
       (input)="onQueryChange($any($event.target).value)"
-      [placeholder]="T.CP.PLACEHOLDER | translate"
-      [attr.aria-label]="T.CP.PLACEHOLDER | translate"
+      [placeholder]="placeholderKey() | translate"
+      [attr.aria-label]="placeholderKey() | translate"
       autocomplete="off"
       spellcheck="false"
     />
@@ -98,7 +121,18 @@
               </button>
             }
 
-            @if (activeCategory() === 'all') {
+            @if (item.drillDown) {
+              <button
+                type="button"
+                class="quick-action-btn"
+                [matTooltip]="T.CP.TASK_ACTIONS.TOOLTIP | translate"
+                (click)="$event.stopPropagation(); item.drillDown()"
+              >
+                <mat-icon>chevron_right</mat-icon>
+              </button>
+            }
+
+            @if (mode().type === 'root' && activeCategory() === 'all') {
               <span class="category-badge">
                 {{ itemCategoryBadgeKey[item.category] | translate }}
               </span>
@@ -114,10 +148,12 @@
   </div>
 
   <div class="footer-hints">
-    <span class="hint">
-      <kbd>Tab</kbd>
-      {{ T.CP.HINTS.SWITCH_TAB | translate }}
-    </span>
+    @if (mode().type === 'root') {
+      <span class="hint">
+        <kbd>Tab</kbd>
+        {{ T.CP.HINTS.SWITCH_TAB | translate }}
+      </span>
+    }
     <span class="hint">
       <kbd>↑</kbd><kbd>↓</kbd>
       {{ T.CP.HINTS.NAVIGATE | translate }}
@@ -126,6 +162,12 @@
       <kbd>Enter</kbd>
       {{ T.CP.HINTS.OPEN | translate }}
     </span>
+    @if (activeItem()?.drillDown) {
+      <span class="hint">
+        <kbd>→</kbd>
+        {{ T.CP.HINTS.TASK_ACTIONS | translate }}
+      </span>
+    }
     @if (activeItem()?.secondaryAction) {
       <span class="hint">
         <kbd>Shift+Enter</kbd>
@@ -134,7 +176,7 @@
     }
     <span class="hint">
       <kbd>Esc</kbd>
-      {{ T.G.CLOSE | translate }}
+      {{ (mode().type === 'root' ? T.G.CLOSE : T.CP.HINTS.BACK) | translate }}
     </span>
   </div>
 </div>
