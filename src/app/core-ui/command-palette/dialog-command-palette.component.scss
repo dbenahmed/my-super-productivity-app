@@ -56,6 +56,65 @@
   color: var(--ink-muted);
 }
 
+.breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-half);
+  padding: var(--s) var(--s2);
+  border-bottom: 1px solid var(--separator);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: var(--s-quarter);
+  border-radius: var(--card-border-radius);
+  flex-shrink: 0;
+  transition: background var(--transition-fast);
+
+  &:hover {
+    background: var(--state-hover);
+    color: var(--ink);
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.breadcrumb-task {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb-sep {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.breadcrumb-sub {
+  font-size: var(--font-size-sm);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .search-row {
   display: flex;
   align-items: center;

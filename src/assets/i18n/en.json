@@ -69,10 +69,12 @@
     },
     "EMPTY": "No matching results",
     "HINTS": {
+      "BACK": "Back",
       "NAVIGATE": "Navigate",
       "OPEN": "Open",
       "START_TASK": "Start task",
-      "SWITCH_TAB": "Switch category"
+      "SWITCH_TAB": "Switch category",
+      "TASK_ACTIONS": "Actions"
     },
     "NAV": {
       "BOARDS": "Boards",
@@ -101,6 +103,27 @@
       "ALL": "All",
       "NAVIGATION": "Navigation",
       "TASKS": "Tasks"
+    },
+    "TASK_ACTIONS": {
+      "CURRENT_TASK_PREFIX": "Current task",
+      "DELETE": "Delete task",
+      "DUPLICATE": "Duplicate task",
+      "EDIT_TAGS": "Edit tags",
+      "EDIT_TAGS_PLACEHOLDER": "Search tags to toggle...",
+      "MARK_DONE": "Mark as done",
+      "MARK_UNDONE": "Mark as undone",
+      "MOVE_PROJECT_PLACEHOLDER": "Move to project...",
+      "MOVE_TO_PROJECT": "Move to project",
+      "OPEN": "Open task",
+      "PAUSE_TASK": "Pause tracking",
+      "PLACEHOLDER": "Search actions for this task...",
+      "SCHEDULE_PICK": "Schedule date & time...",
+      "SCHEDULE_TODAY": "Schedule for Today",
+      "SCHEDULE_TOMORROW": "Schedule for Tomorrow",
+      "START_TASK": "Start tracking",
+      "TITLE": "Task actions",
+      "TOOLTIP": "Task actions (→)",
+      "UNSCHEDULE": "Unschedule"
     }
   },
   "CONFIRM": {

@@ -22,17 +22,27 @@ import {
   CommandPaletteCategory,
   CommandPaletteItem,
   CommandPaletteItemCategory,
+  CommandPaletteMode,
 } from './command-palette.model';
 import {
   countMatchesByCategory,
   filterCommandPaletteItems,
 } from './command-palette-fuzzy.util';
-import { selectAllTasksInActiveProjects } from '../../features/tasks/store/task.selectors';
+import {
+  selectAllTasksInActiveProjects,
+  selectTaskByIdWithSubTaskData,
+} from '../../features/tasks/store/task.selectors';
+import { Task, TaskWithSubTasks } from '../../features/tasks/task.model';
 import { selectUnarchivedProjects } from '../../features/project/store/project.selectors';
 import { selectAllTagsWithoutMyDay } from '../../features/tag/store/tag.reducer';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { LayoutService } from '../layout/layout.service';
 import { TaskService } from '../../features/tasks/task.service';
+import { TaskMoveToProjectService } from '../../features/tasks/task-move-to-project.service';
+import { TaskDuplicateService } from '../../features/tasks/task-duplicate.service';
+import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
+import { PlannerActions } from '../../features/planner/store/planner.actions';
+import { DateService } from '../../core/date/date.service';
 import { NavigateToTaskService } from '../navigate-to-task/navigate-to-task.service';
 import { GlobalThemeService } from '../../core/theme/global-theme.service';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
@@ -40,6 +50,11 @@ import { showFocusOverlay } from '../../features/focus-mode/store/focus-mode.act
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { DialogAddNoteComponent } from '../../features/note/dialog-add-note/dialog-add-note.component';
+import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
+import {
+  getTaskDeleteConfirmData,
+  isTaskDeleteConfirmRequired,
+} from '../../features/tasks/util/get-task-delete-confirm';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 const CATEGORY_LABEL_KEY: Record<CommandPaletteCategory, string> = {
@@ -72,6 +87,9 @@ export class DialogCommandPaletteComponent {
   private _configService = inject(GlobalConfigService);
   private _layoutService = inject(LayoutService);
   private _taskService = inject(TaskService);
+  private _taskMoveToProjectService = inject(TaskMoveToProjectService);
+  private _taskDuplicateService = inject(TaskDuplicateService);
+  private _dateService = inject(DateService);
   private _navigateToTaskService = inject(NavigateToTaskService);
   private _themeService = inject(GlobalThemeService);
   private _syncWrapperService = inject(SyncWrapperService);
@@ -87,10 +105,43 @@ export class DialogCommandPaletteComponent {
   readonly query = signal('');
   readonly activeCategory = signal<CommandPaletteCategory>('all');
   readonly selectedIndex = signal(0);
+  readonly mode = signal<CommandPaletteMode>({ type: 'root' });
 
   private readonly _tasks = this._store.selectSignal(selectAllTasksInActiveProjects);
   private readonly _projects = this._store.selectSignal(selectUnarchivedProjects);
   private readonly _tags = this._store.selectSignal(selectAllTagsWithoutMyDay);
+
+  readonly focusedTask = computed<Task | null>(() => {
+    const m = this.mode();
+    if (m.type === 'root') {
+      return null;
+    }
+    return this._tasks().find((t) => t.id === m.taskId) ?? null;
+  });
+
+  readonly placeholderKey = computed<string>(() => {
+    switch (this.mode().type) {
+      case 'task-actions':
+        return T.CP.TASK_ACTIONS.PLACEHOLDER;
+      case 'task-move-project':
+        return T.CP.TASK_ACTIONS.MOVE_PROJECT_PLACEHOLDER;
+      case 'task-edit-tags':
+        return T.CP.TASK_ACTIONS.EDIT_TAGS_PLACEHOLDER;
+      default:
+        return T.CP.PLACEHOLDER;
+    }
+  });
+
+  readonly subModeLabelKey = computed<string | null>(() => {
+    switch (this.mode().type) {
+      case 'task-move-project':
+        return T.CP.TASK_ACTIONS.MOVE_TO_PROJECT;
+      case 'task-edit-tags':
+        return T.CP.TASK_ACTIONS.EDIT_TAGS;
+      default:
+        return null;
+    }
+  });
 
   readonly allItems = computed<CommandPaletteItem[]>(() => [
     ...this._buildActionItems(),
@@ -102,9 +153,30 @@ export class DialogCommandPaletteComponent {
     countMatchesByCategory(this.allItems(), this.query()),
   );
 
-  readonly filteredItems = computed<CommandPaletteItem[]>(() =>
-    filterCommandPaletteItems(this.allItems(), this.query(), this.activeCategory()),
-  );
+  readonly filteredItems = computed<CommandPaletteItem[]>(() => {
+    const m = this.mode();
+    if (m.type === 'root') {
+      return filterCommandPaletteItems(
+        this.allItems(),
+        this.query(),
+        this.activeCategory(),
+      );
+    }
+
+    const task = this.focusedTask();
+    if (!task) {
+      return [];
+    }
+
+    const subItems =
+      m.type === 'task-actions'
+        ? this._buildTaskActionItems(task)
+        : m.type === 'task-move-project'
+          ? this._buildMoveToProjectItems(task)
+          : this._buildEditTagsItems(task);
+
+    return filterCommandPaletteItems(subItems, this.query(), 'actions', 100);
+  });
 
   readonly activeItem = computed<CommandPaletteItem | null>(() => {
     const items = this.filteredItems();
@@ -140,9 +212,61 @@ export class DialogCommandPaletteComponent {
     this.searchInput()?.nativeElement.focus();
   }
 
+  openTaskActions(taskId: string, ev?: Event): void {
+    ev?.stopPropagation();
+    this.mode.set({ type: 'task-actions', taskId });
+    this.query.set('');
+    this.selectedIndex.set(0);
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  openMoveToProject(taskId: string): void {
+    this.mode.set({ type: 'task-move-project', taskId });
+    this.query.set('');
+    this.selectedIndex.set(0);
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  openEditTags(taskId: string): void {
+    this.mode.set({ type: 'task-edit-tags', taskId });
+    this.query.set('');
+    this.selectedIndex.set(0);
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  goBack(): void {
+    const m = this.mode();
+    if (m.type === 'task-move-project' || m.type === 'task-edit-tags') {
+      this.mode.set({ type: 'task-actions', taskId: m.taskId });
+    } else if (m.type === 'task-actions') {
+      this.mode.set({ type: 'root' });
+    } else {
+      return;
+    }
+    this.query.set('');
+    this.selectedIndex.set(0);
+    this.searchInput()?.nativeElement.focus();
+  }
+
   onKeyDown(ev: KeyboardEvent): void {
+    if (ev.key === 'Escape' && this.mode().type !== 'root') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.goBack();
+      return;
+    }
+
+    if (ev.key === 'Backspace' && this.mode().type !== 'root' && this.query() === '') {
+      ev.preventDefault();
+      this.goBack();
+      return;
+    }
+
     if (ev.key === 'Tab') {
       ev.preventDefault();
+      if (this.mode().type !== 'root') {
+        return;
+      }
       const currentIdx = this.categories.indexOf(this.activeCategory());
       const delta = ev.shiftKey ? -1 : 1;
       const nextIdx =
@@ -169,13 +293,29 @@ export class DialogCommandPaletteComponent {
       return;
     }
 
+    if (ev.key === 'ArrowRight') {
+      const item = this.activeItem();
+      const inputEl = this.searchInput()?.nativeElement;
+      const isCursorAtEnd =
+        !inputEl ||
+        inputEl.selectionStart === null ||
+        inputEl.selectionStart === inputEl.value.length;
+      if (item?.drillDown && isCursorAtEnd) {
+        ev.preventDefault();
+        item.drillDown();
+      }
+      return;
+    }
+
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const item = this.activeItem();
       if (!item) {
         return;
       }
-      if (ev.shiftKey && item.secondaryAction) {
+      if ((ev.ctrlKey || ev.metaKey) && item.drillDown) {
+        item.drillDown();
+      } else if (ev.shiftKey && item.secondaryAction) {
         void this.executeSecondary(item);
       } else {
         void this.executeItem(item);
@@ -184,7 +324,9 @@ export class DialogCommandPaletteComponent {
   }
 
   async executeItem(item: CommandPaletteItem): Promise<void> {
-    this._dialogRef.close();
+    if (!item.keepOpen) {
+      this._dialogRef.close();
+    }
     await item.action();
   }
 
@@ -201,7 +343,26 @@ export class DialogCommandPaletteComponent {
     const features = this._configService.appFeatures();
     const keys = this._configService.cfg()?.keyboard;
     const actionSubtitle = this._translate.instant(T.CP.SUBTITLES.ACTION);
-    const items: CommandPaletteItem[] = [
+    const items: CommandPaletteItem[] = [];
+
+    const currentTaskId = this._taskService.currentTaskId();
+    const currentTask = currentTaskId
+      ? this._tasks().find((t) => t.id === currentTaskId)
+      : undefined;
+    if (currentTask) {
+      items.push({
+        id: `action:current-task:${currentTask.id}`,
+        category: 'actions',
+        title: `${this._translate.instant(T.CP.TASK_ACTIONS.CURRENT_TASK_PREFIX)}: ${currentTask.title}`,
+        subtitle: this._translate.instant(T.CP.TASK_ACTIONS.TITLE),
+        icon: 'bolt',
+        keywords: ['current', 'active', 'running', 'task', 'actions'],
+        keepOpen: true,
+        action: () => this.openTaskActions(currentTask.id),
+      });
+    }
+
+    items.push(
       {
         id: 'action:add-task',
         category: 'actions',
@@ -263,7 +424,7 @@ export class DialogCommandPaletteComponent {
           });
         },
       },
-    ];
+    );
 
     if (features.isFocusModeEnabled) {
       items.push({
@@ -612,7 +773,245 @@ export class DialogCommandPaletteComponent {
         action: () =>
           this._navigateToTaskService.navigate(task.id, false, { isFromSearch: true }),
         secondaryAction: () => this._taskService.setCurrentId(task.id),
+        drillDown: () => this.openTaskActions(task.id),
       };
     });
+  }
+
+  private _buildTaskActionItems(task: Task): CommandPaletteItem[] {
+    const isCurrent = this._taskService.currentTaskId() === task.id;
+    const isTimeTrackingEnabled = this._configService.appFeatures().isTimeTrackingEnabled;
+    const todayStr = this._dateService.todayStr();
+    const tomorrowStr = this._dateService.todayStr(
+      this._dateService.getLogicalTomorrowMs(),
+    );
+    const items: CommandPaletteItem[] = [
+      {
+        id: `task-action:open:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.OPEN),
+        icon: 'open_in_new',
+        keywords: ['focus', 'go', 'jump', 'view'],
+        action: () =>
+          this._navigateToTaskService.navigate(task.id, false, { isFromSearch: true }),
+      },
+    ];
+
+    if (isTimeTrackingEnabled && (!task.isDone || isCurrent)) {
+      items.push({
+        id: `task-action:toggle-play:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(
+          isCurrent ? T.CP.TASK_ACTIONS.PAUSE_TASK : T.CP.TASK_ACTIONS.START_TASK,
+        ),
+        icon: isCurrent ? 'pause' : 'play_arrow',
+        keywords: ['timer', 'track', 'play', 'pause', 'stop'],
+        action: () => {
+          if (isCurrent) {
+            this._taskService.pauseCurrent();
+          } else {
+            this._taskService.setCurrentId(task.id);
+          }
+        },
+      });
+    }
+
+    items.push({
+      id: `task-action:toggle-done:${task.id}`,
+      category: 'actions',
+      title: this._translate.instant(
+        task.isDone ? T.CP.TASK_ACTIONS.MARK_UNDONE : T.CP.TASK_ACTIONS.MARK_DONE,
+      ),
+      icon: task.isDone ? 'undo' : 'check_circle',
+      keywords: ['complete', 'finish', 'done', 'undone', 'check'],
+      action: () => {
+        if (task.isDone) {
+          this._taskService.setUnDone(task.id);
+        } else {
+          this._taskService.setDone(task.id);
+        }
+      },
+    });
+
+    if (task.dueDay !== todayStr) {
+      items.push({
+        id: `task-action:schedule-today:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.SCHEDULE_TODAY),
+        icon: 'wb_sunny',
+        keywords: ['today', 'plan', 'my day', 'due'],
+        action: () => this._taskService.scheduleForTodayById(task.id),
+      });
+    }
+
+    if (task.dueDay !== tomorrowStr) {
+      items.push({
+        id: `task-action:schedule-tomorrow:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.SCHEDULE_TOMORROW),
+        icon: 'event',
+        keywords: ['tomorrow', 'plan', 'due'],
+        action: () => {
+          this._store.dispatch(
+            PlannerActions.planTaskForDay({
+              task,
+              day: tomorrowStr,
+              isShowSnack: true,
+            }),
+          );
+        },
+      });
+    }
+
+    items.push({
+      id: `task-action:schedule-dialog:${task.id}`,
+      category: 'actions',
+      title: this._translate.instant(T.CP.TASK_ACTIONS.SCHEDULE_PICK),
+      icon: 'schedule',
+      keywords: ['date', 'time', 'reminder', 'calendar'],
+      action: async () => {
+        const { DialogScheduleTaskComponent } =
+          await import('../../features/planner/dialog-schedule-task/dialog-schedule-task.component');
+        this._matDialog.open(DialogScheduleTaskComponent, {
+          autoFocus: false,
+          data: { task },
+        });
+      },
+    });
+
+    if (task.dueDay || task.dueWithTime) {
+      items.push({
+        id: `task-action:unschedule:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.UNSCHEDULE),
+        icon: 'event_busy',
+        keywords: ['clear date', 'remove schedule', 'unplan'],
+        action: () => {
+          this._store.dispatch(TaskSharedActions.unscheduleTask({ id: task.id }));
+        },
+      });
+    }
+
+    if (!task.parentId) {
+      items.push({
+        id: `task-action:move-project:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.MOVE_TO_PROJECT),
+        icon: 'drive_file_move',
+        keywords: ['project', 'folder', 'move'],
+        keepOpen: true,
+        action: () => this.openMoveToProject(task.id),
+        drillDown: () => this.openMoveToProject(task.id),
+      });
+    }
+
+    items.push(
+      {
+        id: `task-action:edit-tags:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.EDIT_TAGS),
+        icon: 'label',
+        keywords: ['tag', 'tags', 'label'],
+        keepOpen: true,
+        action: () => this.openEditTags(task.id),
+        drillDown: () => this.openEditTags(task.id),
+      },
+      {
+        id: `task-action:duplicate:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.DUPLICATE),
+        icon: 'content_copy',
+        keywords: ['copy', 'clone'],
+        action: async () => {
+          const taskWithSubtasks = task.subTaskIds.length
+            ? await this._getTaskWithSubtasks(task.id)
+            : { ...task, subTasks: [] };
+          if (taskWithSubtasks) {
+            this._taskDuplicateService.duplicate(taskWithSubtasks);
+          }
+        },
+      },
+      {
+        id: `task-action:delete:${task.id}`,
+        category: 'actions',
+        title: this._translate.instant(T.CP.TASK_ACTIONS.DELETE),
+        icon: 'delete_forever',
+        keywords: ['remove', 'trash'],
+        action: () => this._deleteTask(task),
+      },
+    );
+
+    return items;
+  }
+
+  private _buildMoveToProjectItems(task: Task): CommandPaletteItem[] {
+    return this._projects()
+      .filter((project) => project.id !== task.projectId)
+      .map((project) => ({
+        id: `task-move:${task.id}:${project.id}`,
+        category: 'actions' as const,
+        title: project.title,
+        icon: project.icon || 'folder',
+        iconColor: project.theme?.primary,
+        action: async () => {
+          const taskWithSubTasks = await this._getTaskWithSubtasks(task.id);
+          if (taskWithSubTasks) {
+            await this._taskMoveToProjectService.moveToProject(
+              taskWithSubTasks,
+              project.id,
+            );
+          }
+        },
+      }));
+  }
+
+  private _buildEditTagsItems(task: Task): CommandPaletteItem[] {
+    const tagSet = new Set(task.tagIds);
+    return this._tags().map((tag) => {
+      const hasTag = tagSet.has(tag.id);
+      return {
+        id: `task-tag:${task.id}:${tag.id}`,
+        category: 'actions' as const,
+        title: tag.title,
+        icon: hasTag ? 'check_box' : 'check_box_outline_blank',
+        iconColor: tag.color || tag.theme?.primary,
+        keepOpen: true,
+        action: () => {
+          const nextTagIds = hasTag
+            ? task.tagIds.filter((id) => id !== tag.id)
+            : [...task.tagIds, tag.id];
+          this._taskService.updateTags(task, nextTagIds);
+        },
+      };
+    });
+  }
+
+  private async _getTaskWithSubtasks(
+    taskId: string,
+  ): Promise<TaskWithSubTasks | undefined> {
+    return firstValueFrom(
+      this._store.select(selectTaskByIdWithSubTaskData, { id: taskId }),
+    );
+  }
+
+  private async _deleteTask(task: Task): Promise<void> {
+    const isConfirmBeforeDelete =
+      this._configService.cfg()?.tasks?.isConfirmBeforeDelete ?? true;
+    if (isTaskDeleteConfirmRequired(task, isConfirmBeforeDelete, false)) {
+      const isConfirm = await firstValueFrom(
+        this._matDialog
+          .open(DialogConfirmComponent, {
+            data: getTaskDeleteConfirmData(task, undefined, false),
+          })
+          .afterClosed(),
+      );
+      if (!isConfirm) {
+        return;
+      }
+    }
+    const taskWithSubTasks = await this._getTaskWithSubtasks(task.id);
+    if (taskWithSubTasks) {
+      this._taskService.remove(taskWithSubTasks);
+    }
   }
 }
