@@ -1,0 +1,41 @@
+@if (isOpen()) {
+  <div
+    class="shortcuts-popover"
+    role="dialog"
+    [attr.aria-label]="T.GCF.KEYBOARD.TITLE | translate"
+  >
+    <div class="popover-header">{{ T.GCF.KEYBOARD.TITLE | translate }}</div>
+
+    <ul class="shortcuts-list">
+      @for (item of shortcuts(); track item.label) {
+        <li class="shortcut-row">
+          <span class="shortcut-label">{{ item.label | translate }}</span>
+          <kbd class="shortcut-key">{{ item.combo }}</kbd>
+        </li>
+      }
+    </ul>
+
+    <div class="popover-footer">
+      <button
+        type="button"
+        class="all-shortcuts-btn focus-ring"
+        (click)="openAllShortcuts()"
+      >
+        {{ T.GCF.KEYBOARD.SHOW_ALL_SHORTCUTS | translate }}
+      </button>
+    </div>
+  </div>
+}
+
+<button
+  type="button"
+  class="trigger-btn focus-ring"
+  [class.is-open]="isOpen()"
+  [attr.aria-expanded]="isOpen()"
+  aria-haspopup="dialog"
+  [attr.aria-label]="T.GCF.KEYBOARD.TITLE | translate"
+  [attr.title]="T.GCF.KEYBOARD.TITLE | translate"
+  (click)="toggle()"
+>
+  ?
+</button>

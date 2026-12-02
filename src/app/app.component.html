@@ -1,12 +1,3 @@
-@if (isElectronDebugQuickCapture) {
-  <button
-    type="button"
-    class="quick-capture-debug-btn"
-    (click)="openQuickCaptureDebug()"
-  >
-    Quick Capture (Debug)
-  </button>
-}
 @if (resolvedBgImage(); as bgImage) {
   <div
     [style.background]="'url(' + bgImage + ')'"
@@ -124,6 +115,10 @@
 ) {
   <onboarding-hint></onboarding-hint>
 }
+
+<floating-shortcuts-menu
+  [class.above-mobile-nav]="!isShowFocusOverlay() && isShowMobileButtonNav()"
+></floating-shortcuts-menu>
 
 <!-- Background context menu -->
 @if (routeWrapper) {

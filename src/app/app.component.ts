@@ -92,6 +92,7 @@ import { ExampleTasksService } from './core/example-tasks/example-tasks.service'
 import { KeyboardLayoutService } from './core/keyboard-layout/keyboard-layout.service';
 import { setKeyboardLayoutService } from './util/check-key-combo';
 import { TaskMultiSelectBarComponent } from './features/tasks/task-multi-select-bar/task-multi-select-bar.component';
+import { FloatingShortcutsMenuComponent } from './core-ui/shortcut/floating-shortcuts-menu/floating-shortcuts-menu.component';
 import { TaskMultiSelectService } from './features/tasks/task-multi-select.service';
 import { OnboardingHintComponent } from './features/onboarding/onboarding-hint.component';
 import { OnboardingHintService } from './features/onboarding/onboarding-hint.service';
@@ -144,6 +145,7 @@ interface BeforeInstallPromptEvent extends Event {
     MobileBottomNavComponent,
     OnboardingHintComponent,
     TaskMultiSelectBarComponent,
+    FloatingShortcutsMenuComponent,
   ],
 })
 export class AppComponent implements OnDestroy, AfterViewInit {
@@ -667,14 +669,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         msg: T.APP.DROP_LINK.SNACK,
       });
     });
-  }
-
-  readonly isElectronDebugQuickCapture = IS_ELECTRON;
-
-  openQuickCaptureDebug(): void {
-    if (IS_ELECTRON) {
-      window.ea.toggleQuickCapture();
-    }
   }
 
   /**

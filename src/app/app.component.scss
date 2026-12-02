@@ -6,22 +6,6 @@
   height: 100%;
 }
 
-.quick-capture-debug-btn {
-  position: fixed;
-  top: var(--s);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-focus-mode-overlay);
-  padding: var(--s-half) var(--s2);
-  border: 1px solid var(--brand);
-  border-radius: var(--card-border-radius);
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
 .app-container {
   display: flex;
   height: 100vh;
