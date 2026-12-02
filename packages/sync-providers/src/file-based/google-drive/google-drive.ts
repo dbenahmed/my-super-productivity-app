@@ -656,13 +656,16 @@ export class GoogleDrive implements FileSyncProvider<
       return this._deps.webFetch()(url, { method: 'POST', headers, body });
     }
 
+    // Retry transient native DNS/network errors even on authorization_code:
+    // on Android, returning from Chrome Custom Tabs can briefly hit
+    // "Unable to resolve host oauth2.googleapis.com" while foreground DNS
+    // wakes up, and executeNativeRequestWithRetry never retries HTTP 4xx/5xx.
     const nativeResponse = await executeNativeRequestWithRetry(
       { url, method: 'POST', headers, data: body.toString(), responseType: 'text' },
       {
         executor: this._deps.nativeHttpExecutor,
         logger: this._deps.logger,
         label: '[GoogleDrive]',
-        maxRetries: grantType === 'authorization_code' ? 0 : undefined,
       },
     );
     return this._toFetchResponse(nativeResponse);

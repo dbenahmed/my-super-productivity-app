@@ -1,9 +1,16 @@
 <div class="notes-workspace">
   <!-- Left Pane: App Notes Explorer -->
   @if (isLeftSidebarOpen()) {
+    @if (isMobile()) {
+      <div
+        class="mobile-drawer-backdrop"
+        (click)="isLeftSidebarOpen.set(false)"
+      ></div>
+    }
+
     <aside
       class="notes-sidebar"
-      [style.width.px]="leftSidebarWidth()"
+      [style.width.px]="isMobile() ? null : leftSidebarWidth()"
       [attr.aria-label]="T.F.NOTES_PAGE.TITLE | translate"
     >
       <div class="pane-header">
@@ -122,12 +129,14 @@
           </div>
         } @else {
           @for (note of filteredNotes(); track note.id) {
-            <button
-              type="button"
+            <div
               class="note-list-item focus-ring"
+              role="button"
+              tabindex="0"
               [class.is-active]="!activeObsidianPath() && selectedNoteId() === note.id"
               [style.border-inline-start-color]="note.backgroundColor || null"
               (click)="selectAppNote(note)"
+              (keydown.enter)="selectAppNote(note)"
               (contextmenu)="openAppNoteContextMenu($event, note)"
             >
               <div class="note-item-top">
@@ -149,6 +158,14 @@
                       push_pin
                     </mat-icon>
                   }
+                  <button
+                    type="button"
+                    class="row-menu-btn"
+                    (click)="openAppNoteContextMenu($event, note)"
+                    [attr.aria-label]="T.G.EDIT | translate"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
                 </span>
               </div>
               @if (getNoteSnippet(note); as snippet) {
@@ -157,7 +174,7 @@
               @if (getProjectTitle(note.projectId); as projectTitle) {
                 <span class="note-item-project">{{ projectTitle }}</span>
               }
-            </button>
+            </div>
           }
         }
       </div>
@@ -566,15 +583,17 @@
             >
               {{ T.F.NOTES_PAGE.MODE_EDIT | translate }}
             </button>
-            <button
-              type="button"
-              class="mode-btn"
-              [class.is-active]="viewMode() === 'split'"
-              [disabled]="isSelectedNoteLocked()"
-              (click)="viewMode.set('split')"
-            >
-              {{ T.F.NOTES_PAGE.MODE_SPLIT | translate }}
-            </button>
+            @if (!isMobile()) {
+              <button
+                type="button"
+                class="mode-btn"
+                [class.is-active]="viewMode() === 'split'"
+                [disabled]="isSelectedNoteLocked()"
+                (click)="viewMode.set('split')"
+              >
+                {{ T.F.NOTES_PAGE.MODE_SPLIT | translate }}
+              </button>
+            }
             <button
               type="button"
               class="mode-btn"

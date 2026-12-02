@@ -120,6 +120,12 @@ export class SyncProviderAuthService {
         // Links the website page built from docs/wiki/2.09-Configure-Sync-Backend.md
         msg = T.F.SYNC.S.ONEDRIVE_AUTH_FAILED;
         translateParams = { error: httpErr?.detail || getErrorTxt(error) };
+      } else if (isTokenExchangeError && providerId === SyncProviderId.GoogleDrive) {
+        const detail = httpErr?.detail || getErrorTxt(error);
+        msg = T.F.SYNC.S.AUTH_SETUP_FAILED_WITH_DETAIL;
+        translateParams = {
+          detail: `HTTP 400${detail ? `: ${detail}` : ''}`.slice(0, 220),
+        };
       } else if (isTokenExchangeError) {
         msg = T.F.SYNC.S.INVALID_AUTH_CODE;
       } else if (isAuthServiceUnavailable) {
@@ -131,7 +137,16 @@ export class SyncProviderAuthService {
           msg = T.F.SYNC.S.AUTH_SERVICE_UNAVAILABLE;
         }
       } else {
-        msg = T.F.SYNC.S.AUTH_SETUP_FAILED;
+        const rawDetail = httpStatus
+          ? `HTTP ${httpStatus}${httpErr?.detail ? `: ${httpErr.detail}` : ''}`
+          : getErrorTxt(error);
+        const detail = rawDetail?.trim().slice(0, 220);
+        if (detail) {
+          msg = T.F.SYNC.S.AUTH_SETUP_FAILED_WITH_DETAIL;
+          translateParams = { detail };
+        } else {
+          msg = T.F.SYNC.S.AUTH_SETUP_FAILED;
+        }
       }
       this._snackService.open({
         msg,

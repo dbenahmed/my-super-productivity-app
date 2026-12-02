@@ -17,6 +17,8 @@
   padding: var(--s) var(--s2) 0;
   border-bottom: 1px solid var(--separator);
   background: var(--surface-2);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab-btn {
@@ -31,6 +33,8 @@
   font-family: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -312,5 +316,27 @@
     border: 1px solid var(--separator);
     border-radius: var(--card-border-radius);
     background: var(--surface-3);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .footer-hints {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .command-palette {
+    max-height: 82dvh;
+  }
+
+  .results-list {
+    max-height: 55dvh;
+  }
+
+  .tabs-bar,
+  .search-row,
+  .result-row {
+    padding-inline: var(--s);
   }
 }

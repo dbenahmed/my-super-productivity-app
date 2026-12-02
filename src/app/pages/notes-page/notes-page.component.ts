@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Store } from '@ngrx/store';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -23,6 +24,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MarkdownComponent } from 'ngx-markdown';
 import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { Note } from '../../features/note/note.model';
 import { NoteService } from '../../features/note/note.service';
 import { selectUnarchivedProjects } from '../../features/project/store/project.selectors';
@@ -99,6 +101,7 @@ export class NotesPageComponent implements OnInit, OnDestroy {
   private _snackService = inject(SnackService);
   private _matDialog = inject(MatDialog);
   private _translate = inject(TranslateService);
+  private _breakpointObserver = inject(BreakpointObserver);
   readonly obsidianVault = inject(ObsidianVaultService);
 
   readonly editorTextarea = viewChild<ElementRef<HTMLTextAreaElement>>('editorTextarea');
@@ -108,6 +111,13 @@ export class NotesPageComponent implements OnInit, OnDestroy {
 
   readonly T = T;
   readonly accentColors = NOTE_ACCENT_COLORS;
+
+  readonly isMobile = toSignal(
+    this._breakpointObserver
+      .observe('(max-width: 768px)')
+      .pipe(map((result) => result.matches)),
+    { initialValue: typeof window !== 'undefined' && window.innerWidth <= 768 },
+  );
 
   readonly notes = toSignal(this._noteService.notes$, { initialValue: [] as Note[] });
   readonly projects = this._store.selectSignal(selectUnarchivedProjects);
@@ -282,6 +292,9 @@ export class NotesPageComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    if (this.isMobile()) {
+      this.viewMode.set('edit');
+    }
     const first = this.filteredNotes()[0];
     if (first) {
       void this.selectAppNote(first);
@@ -328,6 +341,9 @@ export class NotesPageComponent implements OnInit, OnDestroy {
     this.isObsidianEditing.set(false);
     this.selectedNoteId.set(note.id);
     this.draftContent.set(note.content);
+    if (this.isMobile()) {
+      this.isLeftSidebarOpen.set(false);
+    }
   }
 
   async createNewNote(): Promise<void> {
@@ -354,6 +370,9 @@ export class NotesPageComponent implements OnInit, OnDestroy {
       this.draftContent.set(created.content);
       if (this.viewMode() === 'preview') {
         this.viewMode.set('edit');
+      }
+      if (this.isMobile()) {
+        this.isLeftSidebarOpen.set(false);
       }
       setTimeout(() => this.editorTextarea()?.nativeElement.focus(), 0);
     }
